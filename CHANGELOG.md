@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.5.0] - 2026-11-13
+
+### Changed
+- **Complete Linear/Zed-Grade Workbench UI/UX Overhaul (All Phases)**:
+  - **Semantic Design Token Architecture**: Unified surface hierarchy (`bg-background`, `bg-card`, `bg-surface-subtle`, `bg-surface-elevated`, `border-border`, `text-foreground`, `text-muted-foreground`), `1px` hairline borders, `tabular-nums` telemetry, and `.apple-segmented-track` controls across every modal and format viewer.
+  - **All 22 Format Viewers Restyled**: Harmonized `DocxViewer`, `ExcelViewer`, `ImageViewer`, `MediaGalleryViewer`, `MediaViewer`, `ZipViewer`, `PdfViewer`, `PptxViewer`, `CodeViewer`, `DatabaseViewer`, `EbookViewer`, and all text/code/inspector viewers to consistent `min-h-[38px]` contextual toolbars and adaptive light/dark themes.
+  - **Modals & Shell Polish**: Replaced heavy drop shadows (`shadow-xl`/`shadow-2xl`) and legacy slate/purple accents across `CommandPalette`, `NpmTesterModal`, `FormatSeoModal`, `PasteFileModal`, and the global drag-and-drop overlay.
+  - Maintained mandatory developer attribution for **Suhail Akhtar** ([suhail.top](https://suhail.top)).
+
+## [4.4.2] - 2026-10-17
+
+### Changed
+- **Studio UI/UX Craft Overhaul (`taste-skill` + `frontend-design`)**:
+  - **Curated Studio Typography**: Upgraded font stack to `Plus Jakarta Sans` (display headings), `DM Sans` (body/controls), and `JetBrains Mono` (code, file paths, and `tabular-nums` counters).
+  - **Blueprint Cobalt & Obsidian Neutral Surface System**: Replaced generic violet/purple/pink accents with crisp **Blueprint Cobalt** (`#1A4BE0` light / `#3B82F6` dark) paired with calibrated 1-step neutral studio surfaces (`#F7F8FA`/`#FFFFFF` light and `#0A0C10`/`#12151C` dark) and 1px dark-mode inner edge highlights.
+  - **Architectural Hairline Launch Page (`DropZone.tsx`)**: Redesigned the launch page with a focused drop anchor, single primary action CTA, zero-pill 3×2 hairline format matrix (`gap-px bg-border`), and streamlined 4-column scratchpad strip.
+  - **Refined Workspace Chrome & Contrast**:
+    - Removed thick left accent borders (`border-l-2`) and fixed active row hover button contrast in `Sidebar.tsx`.
+    - Removed decorative pulsing dots (`animate-pulse` / `animate-ping`) from static header and tab badges (`Header.tsx`, `TabBar.tsx`, `MediaGalleryViewer.tsx`).
+    - Replaced boxed uppercase/pill chips in `Footer.tsx`, `WorkspaceToolbar.tsx`, and `CommandPalette.tsx` with clean typographic dot separators (`·`).
+    - Harmonized `ImageViewer.tsx` and `MediaGalleryViewer.tsx` into a cohesive neutral darkroom interface with `tabular-nums` telemetry and Blueprint Cobalt controls.
+  - Maintained mandatory developer attribution for **Suhail Akhtar** ([suhail.top](https://suhail.top)).
+
 ## [4.4.1] - 2026-10-17
 
 ### Fixed

@@ -3,27 +3,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center gap-1 rounded-[5px] border px-1.5 py-0.5 text-[11px] font-medium tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 whitespace-nowrap",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
+          "border-primary/30 bg-primary/15 text-primary",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "border-border bg-secondary text-secondary-foreground",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
-        outline: "text-foreground",
+          "border-destructive/30 bg-destructive/15 text-destructive",
+        outline:
+          "border-border text-muted-foreground bg-transparent",
         success:
-          "border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+          "border-emerald-500/25 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
         info:
-          "border-transparent bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+          "border-blue-500/25 bg-blue-500/12 text-blue-600 dark:text-blue-400",
         warning:
-          "border-transparent bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+          "border-amber-500/25 bg-amber-500/12 text-amber-600 dark:text-amber-400",
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "secondary",
     },
   }
 );

@@ -13,8 +13,7 @@ import {
   Globe,
   ShieldCheck,
   Check,
-  Copy,
-  Sparkles
+  Copy
 } from 'lucide-react';
 import { RUNNERS_REGISTRY, SupportedRunner } from '../services/codeRunners';
 import {
@@ -25,8 +24,6 @@ import {
   DialogDescription,
 } from './ui/dialog';
 import { Button } from './ui/button';
-import { Badge } from './ui/badge';
-import { Card } from './ui/card';
 import { ScrollArea } from './ui/scroll-area';
 
 export interface CodeRunnersModalProps {
@@ -185,13 +182,14 @@ export const CodeRunnersModal: React.FC<CodeRunnersModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <DialogTitle className="text-base font-bold">Code Execution Engines</DialogTitle>
-                <Badge variant="secondary" className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+                <DialogTitle className="text-base font-semibold">Code Execution Engines</DialogTitle>
+                <span aria-hidden="true" className="text-border">·</span>
+                <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
                   100% Client-Side
-                </Badge>
+                </span>
               </div>
               <DialogDescription className="text-xs mt-0.5">
-                Run scripts locally in browser memory without sending data to any server.
+                Run scripts locally in the browser without sending data to any server.
               </DialogDescription>
             </div>
           </div>
@@ -233,16 +231,17 @@ export const CodeRunnersModal: React.FC<CodeRunnersModalProps> = ({
 
           {/* Right Details & Code Area */}
           <ScrollArea className="flex-1 p-5 space-y-4 text-xs">
-            {/* Selected Runner Overview Card */}
-            <Card className="p-4 bg-muted/30 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            {/* Selected Runner Overview */}
+            <div className="pb-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-sm text-foreground">
+                  <h4 className="font-semibold text-sm text-foreground">
                     {activeRunnerMeta.name}
                   </h4>
-                  <Badge variant="outline" className="text-[10px] font-mono text-primary">
+                  <span aria-hidden="true" className="text-border">·</span>
+                  <span className="text-[11px] font-mono text-primary font-medium">
                     {activeRunnerMeta.engine}
-                  </Badge>
+                  </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   {activeRunnerMeta.description}
@@ -263,7 +262,7 @@ export const CodeRunnersModal: React.FC<CodeRunnersModalProps> = ({
                   <span>Run in Workspace</span>
                 </Button>
               )}
-            </Card>
+            </div>
 
             {/* Key Capabilities */}
             <div className="space-y-1.5 mt-4">

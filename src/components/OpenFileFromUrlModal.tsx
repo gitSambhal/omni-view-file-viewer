@@ -10,7 +10,6 @@ import {
   Download,
   AlertCircle,
   X,
-  Sparkles,
   Link2,
   FileCode,
   FileText,
@@ -29,7 +28,6 @@ import {
 } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Badge } from './ui/badge';
 import { Switch } from './ui/switch';
 import { ScrollArea } from './ui/scroll-area';
 
@@ -293,8 +291,9 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <DialogTitle className="text-base font-bold">Open File from URL</DialogTitle>
-                <Badge variant="outline" className="font-mono text-[10px]">HTTP / HTTPS</Badge>
+                <DialogTitle className="text-base font-semibold">Open File from URL</DialogTitle>
+                <span aria-hidden="true" className="text-border">·</span>
+                <span className="font-mono text-[11px] text-muted-foreground">HTTP / HTTPS</span>
               </div>
               <DialogDescription className="text-xs mt-0.5">
                 Directly stream code, documents, media, or datasets into OmniView.
@@ -363,8 +362,8 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
             </div>
 
             {detectedConversion && (
-              <div className="p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-foreground flex items-center gap-2 text-[11px]">
-                <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
+              <div className="p-2.5 rounded-lg bg-accent border border-primary/20 text-foreground flex items-center gap-2 text-[11px]">
+                <Link2 className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span>Detected GitHub / GitLab link! Converted to direct raw URL automatically.</span>
               </div>
             )}
@@ -427,9 +426,9 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
 
           {/* Preset Quick Samples */}
           <div className="space-y-2 pt-1">
-            <div className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
-              <span>Or Try Live Sample Datasets & Code</span>
+            <div className="text-xs font-medium text-foreground flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-primary" />
+              <span>Sample Datasets &amp; Files</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {PRESET_URLS.map(preset => {
@@ -438,7 +437,7 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
                   <button
                     key={preset.name}
                     onClick={() => handleApplyPreset(preset)}
-                    className="p-2.5 rounded-xl border border-border hover:border-primary/50 bg-card hover:bg-muted text-left transition-all cursor-pointer group flex items-start gap-2.5"
+                    className="p-2.5 rounded-lg border border-border hover:border-primary/50 bg-card hover:bg-muted text-left transition-colors cursor-pointer group flex items-start gap-2.5"
                   >
                     <div className="p-1.5 rounded-lg bg-muted text-muted-foreground group-hover:text-primary transition-colors shrink-0">
                       <IconComponent className="w-3.5 h-3.5" />

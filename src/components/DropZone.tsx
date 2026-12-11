@@ -1,14 +1,14 @@
 /**
  * @license Apache-2.0
  * Developer: Suhail Akhtar (https://suhail.top)
- * OmniView Universal Launch Page - Focused on Popular File Formats (Docs, Office, PDF, Images, Media)
+ * OmniView File Studio - Interactive Quick-Launch Hub & Clean Drop Surface
  */
 
 import React, { useState, useRef } from 'react';
 import {
   Upload,
   FolderOpen,
-  Sparkles,
+  FolderTree,
   Link2,
   ClipboardPaste,
   Code2,
@@ -16,22 +16,20 @@ import {
   Database,
   FileText,
   Table,
-  Presentation,
-  Image as ImageIcon,
   Film,
-  Music,
   Archive,
-  ShieldCheck,
+  Package,
   Layers,
-  ArrowRight,
-  CheckCircle2,
-  Tv
+  ArrowUpRight,
+  ArrowRight
 } from 'lucide-react';
 import { Button } from './ui/button';
+import { Kbd } from './ui/kbd';
 
 interface DropZoneProps {
   onFilesSelected: (files: FileList | File[]) => void;
   onOpenFilePicker: () => void;
+  onOpenFolderPicker?: () => void;
   onLoadSamples: () => void;
   onOpenSupportedFormats?: () => void;
   onOpenUrlModal?: () => void;
@@ -44,10 +42,13 @@ interface DropZoneProps {
 export const DropZone: React.FC<DropZoneProps> = ({
   onFilesSelected,
   onOpenFilePicker,
+  onOpenFolderPicker,
   onLoadSamples,
   onOpenSupportedFormats,
   onOpenUrlModal,
   onOpenPasteModal,
+  onOpenRunnersGuide,
+  onOpenNpmTester,
   onNewScratchpad
 }) => {
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -69,73 +70,45 @@ export const DropZone: React.FC<DropZoneProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0 && !e.dataTransfer.items) {
       onFilesSelected(e.dataTransfer.files);
     }
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      onFilesSelected(e.target.files);
+      onFilesSelected(Array.from(e.target.files));
+      e.target.value = '';
     }
   };
 
-  // The Curated Most Popular Format Categories with Latest Engine Badges
-  const POPULAR_FORMAT_GROUPS = [
-    {
-      id: 'pdf-docs',
-      title: 'Docs & PDF',
-      badge: 'PDF · Word · ODT',
-      icon: FileText,
-      iconColor: 'text-red-500 dark:text-red-400',
-      bgColor: 'bg-red-500/10 border-red-500/20',
-      formats: ['.pdf', '.docx', '.doc', '.odt', '.rtf', '.txt']
-    },
-    {
-      id: 'spreadsheets',
-      title: 'Spreadsheets',
-      badge: 'Excel · ODS · CSV',
-      icon: Table,
-      iconColor: 'text-emerald-500 dark:text-emerald-400',
-      bgColor: 'bg-emerald-500/10 border-emerald-500/20',
-      formats: ['.xlsx', '.xls', '.ods', '.csv', '.tsv', '.numbers']
-    },
-    {
-      id: 'presentations',
-      title: 'Presentations',
-      badge: 'Master Slides · PPTX',
-      icon: Presentation,
-      iconColor: 'text-amber-500 dark:text-amber-400',
-      bgColor: 'bg-amber-500/10 border-amber-500/20',
-      formats: ['.pptx', '.ppt', '.odp', '.key', '.ppsx']
-    },
-    {
-      id: 'images',
-      title: 'Images & Photos',
-      badge: 'Deep Zoom · EXIF',
-      icon: ImageIcon,
-      iconColor: 'text-pink-500 dark:text-pink-400',
-      bgColor: 'bg-pink-500/10 border-pink-500/20',
-      formats: ['.png', '.jpg', '.webp', '.svg', '.gif', '.psd']
-    },
-    {
-      id: 'media',
-      title: 'Media Studio',
-      badge: 'Arrow Nav (← →)',
-      icon: Film,
-      iconColor: 'text-purple-500 dark:text-purple-400',
-      bgColor: 'bg-purple-500/10 border-purple-500/20',
-      formats: ['.mp4', '.webm', '.mkv', '.mp3', '.wav', '.flac']
-    },
-    {
-      id: 'code-archives',
-      title: 'Code & Archives',
-      badge: 'VHD Mount · Code',
-      icon: Archive,
-      iconColor: 'text-cyan-500 dark:text-cyan-400',
-      bgColor: 'bg-cyan-500/10 border-cyan-500/20',
-      formats: ['.zip', '.vhd', '.iso', '.ts', '.py', '.json']
+  const triggerFilePicker = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    } else {
+      onOpenFilePicker();
     }
+  };
+
+  const FORMAT_GROUPS = [
+    { id: 'documents', title: 'Documents & Decks', icon: FileText, formats: '.pdf .docx .pptx .md .epub' },
+    { id: 'spreadsheets', title: 'Spreadsheets', icon: Table, formats: '.xlsx .xls .csv .ods .tsv' },
+    { id: 'code-data', title: 'Code & Databases', icon: Code2, formats: '.ts .py .json .sqlite .sql .log' },
+    { id: 'media', title: 'Cinema & Audio', icon: Film, formats: '.png .svg .mp4 .mkv .mp3 .wav' },
+    { id: 'archives', title: 'Archives & Disk Images', icon: Archive, formats: '.zip .7z .rar .tar .vhd .iso' }
+  ];
+
+  const SCRATCHPADS: Array<{
+    type: 'markdown' | 'python' | 'sql' | 'ts';
+    title: string;
+    ext: string;
+    subtitle: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { type: 'markdown', title: 'Markdown Notes', ext: '.md', subtitle: 'Live GFM preview & editor', icon: FileText },
+    { type: 'python', title: 'Python 3.12', ext: '.py', subtitle: 'In-browser Wasm runtime', icon: Terminal },
+    { type: 'sql', title: 'SQLite Console', ext: '.sql', subtitle: 'Relational SQL workspace', icon: Database },
+    { type: 'ts', title: 'TypeScript', ext: '.ts', subtitle: 'ES module & NPM sandbox', icon: Code2 }
   ];
 
   return (
@@ -143,8 +116,8 @@ export const DropZone: React.FC<DropZoneProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`flex-1 w-full h-full flex flex-col items-center justify-start p-3 sm:p-5 md:p-6 transition-colors duration-200 overflow-y-auto custom-scrollbar ${
-        isDragging ? 'bg-primary/5' : 'bg-background'
+      className={`flex-1 w-full h-full flex flex-col justify-center px-6 py-8 sm:px-10 lg:px-16 transition-colors duration-150 overflow-y-auto ${
+        isDragging ? 'bg-primary/[0.04]' : 'bg-background'
       }`}
     >
       <input
@@ -156,226 +129,300 @@ export const DropZone: React.FC<DropZoneProps> = ({
         aria-label="Upload files"
       />
 
-      <div className="w-full max-w-3xl flex flex-col items-center text-center my-auto py-2 sm:py-3 space-y-4">
-        {/* Main Hero Drop Target */}
-        <div
-          onClick={() => {
-            if (fileInputRef.current) {
-              fileInputRef.current.click();
-            } else {
-              onOpenFilePicker();
-            }
-          }}
-          className={`w-full px-5 py-6 sm:px-8 sm:py-7 flex flex-col items-center justify-center rounded-3xl cursor-pointer transition-all duration-200 border-2 select-none relative overflow-hidden group ${
-            isDragging
-              ? 'border-primary bg-primary/10 scale-[1.01]'
-              : 'border-dashed border-border hover:border-primary/50 hover:bg-muted/40 bg-card shadow-sm'
-          }`}
-        >
-          {/* Subtle Feature Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-pink-500/10 text-pink-600 dark:text-pink-400 border border-pink-500/20 mb-2.5 group-hover:border-pink-500/30 transition-colors">
-            <Sparkles className="w-3.5 h-3.5 text-pink-500 shrink-0" />
-            <span>Dedicated Media Viewer (← → Arrow Keys) & Pixel-Perfect PPTX</span>
+      <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        {/* Left Column: Focal Headline + Clean Drop Surface + Quick-Launch Studio Tools */}
+        <div className="lg:col-span-7 flex flex-col space-y-6">
+          <div className="space-y-2.5">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold text-foreground tracking-[-0.03em] leading-[1.1] text-balance">
+              Read every format, straight from disk.
+            </h1>
+            <p className="text-[14.5px] text-muted-foreground max-w-xl leading-relaxed">
+              Open documents, spreadsheets, source code, databases, media, and multi-gigabyte disk images locally in your browser with zero server uploads.
+            </p>
           </div>
 
-          <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-2.5 transition-transform group-hover:scale-105 shadow-xs">
-            <Upload className="w-5 h-5" />
-          </div>
-
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-            Drop your files here to view
-          </h1>
-
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 max-w-lg leading-relaxed">
-            Fast, 100% private in-memory viewer for PDF, Office docs, presentations, images, audio, video, code, and archives.
-          </p>
-
-          {/* Primary Action Buttons */}
-          <div
-            className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2"
-            onClick={e => e.stopPropagation()}
+          {/* Interactive Drop Surface */}
+          <section
+            onClick={triggerFilePicker}
+            role="region"
+            aria-label="Universal File Drop Zone"
+            className={`studio-surface w-full p-6 sm:p-7 rounded-xl border border-dashed transition-all duration-150 cursor-pointer select-none flex flex-col justify-between gap-5 ${
+              isDragging
+                ? 'border-primary bg-accent/40'
+                : 'border-input bg-card hover:border-foreground/30'
+            }`}
           >
-            <Button
-              size="sm"
-              onClick={() => {
-                if (fileInputRef.current) fileInputRef.current.click();
-                else onOpenFilePicker();
-              }}
-              className="gap-2 px-4 h-8.5 text-xs font-medium cursor-pointer shadow-xs"
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-lg border border-border bg-surface-subtle text-primary flex items-center justify-center shrink-0 mt-0.5">
+                <Upload className="w-4 h-4" />
+              </div>
+              <div className="space-y-1">
+                <div className="font-display text-sm font-semibold text-foreground">
+                  {isDragging ? 'Release to open in workspace' : 'Drop files or project folders here'}
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Click anywhere to browse files on disk, or use a quick importer below. Multi-file batches isolate individual read errors automatically.
+                </p>
+              </div>
+            </div>
+
+            <div
+              className="flex flex-wrap items-center gap-2 pt-3 border-t border-border/80"
+              onClick={e => e.stopPropagation()}
             >
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>Browse Files</span>
-              <kbd className="hidden sm:inline-flex items-center px-1 text-[9px] font-mono text-primary-foreground/90 bg-black/20 rounded">
-                ⌘O
-              </kbd>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onLoadSamples}
-              className="gap-1.5 px-3.5 h-8.5 text-xs font-medium cursor-pointer border-border hover:text-primary hover:border-primary/40 transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
-              <span>Try Sample Files</span>
-            </Button>
-
-            {onOpenPasteModal && (
               <Button
-                variant="outline"
-                size="sm"
-                onClick={onOpenPasteModal}
-                className="gap-1.5 px-3 h-8.5 text-xs font-medium cursor-pointer border-border hover:text-emerald-600 transition-colors"
-                title="Paste text from clipboard"
+                size="default"
+                onClick={triggerFilePicker}
+                className="gap-2 h-9 px-4 text-xs font-medium whitespace-nowrap shrink-0"
               >
-                <ClipboardPaste className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="hidden sm:inline">Paste</span>
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Open Files</span>
+                <Kbd className="bg-black/20 border-white/15 text-primary-foreground">⌘O</Kbd>
               </Button>
-            )}
 
-            {onOpenUrlModal && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onOpenUrlModal}
-                className="gap-1.5 px-3 h-8.5 text-xs font-medium cursor-pointer border-border hover:text-cyan-600 transition-colors"
-                title="Fetch file from URL"
-              >
-                <Link2 className="w-3.5 h-3.5 text-cyan-500" />
-                <span className="hidden sm:inline">URL</span>
-              </Button>
-            )}
-          </div>
-        </div>
+              {onOpenFolderPicker && (
+                <Button
+                  variant="outline"
+                  size="default"
+                  onClick={onOpenFolderPicker}
+                  className="gap-1.5 h-9 px-3.5 text-xs font-medium whitespace-nowrap shrink-0"
+                >
+                  <FolderTree className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Folder</span>
+                </Button>
+              )}
 
-        {/* Most Popular Formats Showcase */}
-        <div className="w-full space-y-2.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
-            <span className="font-semibold text-foreground uppercase tracking-wider text-[11px]">
-              Popular File Formats
-            </span>
-            {onOpenSupportedFormats && (
+              {onOpenPasteModal && (
+                <Button
+                  variant="outline"
+                  size="default"
+                  onClick={() => onOpenPasteModal()}
+                  className="gap-1.5 h-9 px-3.5 text-xs font-medium whitespace-nowrap shrink-0"
+                  title="Paste from clipboard (⌘V)"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Paste</span>
+                  <Kbd>⌘V</Kbd>
+                </Button>
+              )}
+
+              {onOpenUrlModal && (
+                <Button
+                  variant="outline"
+                  size="default"
+                  onClick={onOpenUrlModal}
+                  className="gap-1.5 h-9 px-3.5 text-xs font-medium whitespace-nowrap shrink-0"
+                  title="Fetch remote file from URL"
+                >
+                  <Link2 className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>URL</span>
+                </Button>
+              )}
+
               <button
-                onClick={onOpenSupportedFormats}
-                className="text-xs text-primary hover:underline font-medium cursor-pointer flex items-center gap-1"
+                type="button"
+                onClick={onLoadSamples}
+                className="ml-auto text-xs font-medium text-primary hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 px-1 py-1.5"
               >
-                <Layers className="w-3.5 h-3.5" />
-                <span>All 150+ Formats</span>
+                <span>Load sample workspace</span>
                 <ArrowRight className="w-3 h-3" />
               </button>
-            )}
-          </div>
+            </div>
+          </section>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
-            {POPULAR_FORMAT_GROUPS.map(group => {
-              const Icon = group.icon;
-              return (
-                <div
-                  key={group.id}
-                  onClick={() => {
-                    if (fileInputRef.current) fileInputRef.current.click();
-                    else onOpenFilePicker();
-                  }}
-                  className="flex flex-col p-3 rounded-xl border border-border/80 bg-card hover:bg-muted/40 hover:border-primary/40 text-left transition-all cursor-pointer group shadow-2xs"
+          {/* Interactive Studio Tools Row */}
+          {(onOpenNpmTester || onOpenRunnersGuide || onOpenSupportedFormats) && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {onOpenNpmTester && (
+                <button
+                  type="button"
+                  onClick={onOpenNpmTester}
+                  className="studio-surface p-3.5 rounded-lg border border-border bg-card hover:border-foreground/25 text-left transition-colors cursor-pointer group"
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className={`p-1.5 rounded-lg ${group.bgColor} ${group.iconColor}`}>
-                      <Icon className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-[10px] font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
-                      {group.badge}
+                  <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                    <span className="flex items-center gap-1.5">
+                      <Package className="w-3.5 h-3.5 text-primary" />
+                      <span>NPM Playground</span>
                     </span>
+                    <ArrowUpRight className="w-3 h-3 text-muted-foreground group-hover:text-foreground transition-colors" />
                   </div>
+                  <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
+                    Test CDN packages live in-browser.
+                  </p>
+                </button>
+              )}
 
-                  <h3 className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
-                    {group.title}
-                  </h3>
-
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {group.formats.map(fmt => (
-                      <span
-                        key={fmt}
-                        className="text-[10px] font-mono text-muted-foreground/90 bg-muted/40 px-1 rounded"
-                      >
-                        {fmt}
-                      </span>
-                    ))}
+              {onOpenRunnersGuide && (
+                <button
+                  type="button"
+                  onClick={onOpenRunnersGuide}
+                  className="studio-surface p-3.5 rounded-lg border border-border bg-card hover:border-foreground/25 text-left transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                    <span className="flex items-center gap-1.5">
+                      <Terminal className="w-3.5 h-3.5 text-primary" />
+                      <span>Wasm Runners</span>
+                    </span>
+                    <ArrowUpRight className="w-3 h-3 text-muted-foreground group-hover:text-foreground transition-colors" />
                   </div>
-                </div>
-              );
-            })}
+                  <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
+                    Python 3.12, SQL &amp; TypeScript engines.
+                  </p>
+                </button>
+              )}
+
+              {onOpenSupportedFormats && (
+                <button
+                  type="button"
+                  onClick={onOpenSupportedFormats}
+                  className="studio-surface p-3.5 rounded-lg border border-border bg-card hover:border-foreground/25 text-left transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                    <span className="flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5 text-primary" />
+                      <span>150+ Formats</span>
+                    </span>
+                    <ArrowUpRight className="w-3 h-3 text-muted-foreground group-hover:text-foreground transition-colors" />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
+                    Browse supported viewers &amp; codecs.
+                  </p>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* 3-Column Factual Architecture Strip */}
+          <div className="grid grid-cols-3 gap-6 pt-4 border-t border-border">
+            <div>
+              <div className="font-mono text-base sm:text-lg font-semibold text-foreground tabular-nums">
+                150+
+              </div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                Native file readers
+              </div>
+            </div>
+            <div>
+              <div className="font-mono text-base sm:text-lg font-semibold text-foreground tabular-nums">
+                File.slice()
+              </div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                Direct disk streaming
+              </div>
+            </div>
+            <div>
+              <div className="font-mono text-base sm:text-lg font-semibold text-foreground tabular-nums">
+                0 bytes
+              </div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                Sent to external servers
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Quick Blank Scratchpads */}
-        {onNewScratchpad && (
-          <div className="w-full space-y-2 pt-0.5">
-            <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
-              <span className="font-medium text-muted-foreground text-[11px]">
-                Or start with a blank scratchpad
-              </span>
+        {/* Right Column: Instant Scratchpads + Engine Index */}
+        <div className="lg:col-span-5 flex flex-col space-y-7 lg:pt-1">
+          {onNewScratchpad && (
+            <section className="space-y-2.5" aria-label="Instant Scratchpads">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-xs font-semibold text-foreground">
+                  Instant Scratchpads
+                </h2>
+                <span className="text-[11px] text-muted-foreground">
+                  Client-side sandboxes
+                </span>
+              </div>
+
+              <div className="divide-y divide-border border-y border-border">
+                {SCRATCHPADS.map(pad => {
+                  const Icon = pad.icon;
+                  return (
+                    <button
+                      key={pad.type}
+                      type="button"
+                      onClick={() => onNewScratchpad(pad.type)}
+                      className="w-full py-2.5 px-1.5 flex items-center justify-between gap-3 hover:bg-surface-subtle transition-colors cursor-pointer text-left group"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-foreground truncate">
+                            {pad.title}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground truncate">
+                            {pad.subtitle}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[11px] font-mono text-muted-foreground">
+                          {pad.ext}
+                        </span>
+                        <ArrowRight className="w-3 h-3 text-muted-foreground/50 group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <section className="space-y-2.5" aria-label="Supported Formats">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xs font-semibold text-foreground">
+                Supported Formats
+              </h2>
+              {onOpenSupportedFormats && (
+                <button
+                  type="button"
+                  onClick={onOpenSupportedFormats}
+                  className="text-xs text-primary hover:underline font-medium cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                >
+                  <span>Browse all</span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                onClick={() => onNewScratchpad('markdown')}
-                className="flex items-center gap-2 p-2 rounded-lg border border-border/70 bg-card/60 hover:bg-muted/50 hover:border-primary/40 text-left transition-colors cursor-pointer group"
-              >
-                <FileText className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-foreground truncate group-hover:text-primary">
-                    Markdown
-                  </div>
-                  <div className="text-[10px] text-muted-foreground truncate">Notes & docs</div>
-                </div>
-              </button>
-
-              <button
-                onClick={() => onNewScratchpad('python')}
-                className="flex items-center gap-2 p-2 rounded-lg border border-border/70 bg-card/60 hover:bg-muted/50 hover:border-emerald-500/40 text-left transition-colors cursor-pointer group"
-              >
-                <Terminal className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-foreground truncate group-hover:text-emerald-500">
-                    Python
-                  </div>
-                  <div className="text-[10px] text-muted-foreground truncate">Wasm sandbox</div>
-                </div>
-              </button>
-
-              <button
-                onClick={() => onNewScratchpad('sql')}
-                className="flex items-center gap-2 p-2 rounded-lg border border-border/70 bg-card/60 hover:bg-muted/50 hover:border-purple-500/40 text-left transition-colors cursor-pointer group"
-              >
-                <Database className="w-3.5 h-3.5 text-purple-500 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-foreground truncate group-hover:text-purple-500">
-                    SQLite
-                  </div>
-                  <div className="text-[10px] text-muted-foreground truncate">Database query</div>
-                </div>
-              </button>
-
-              <button
-                onClick={() => onNewScratchpad('ts')}
-                className="flex items-center gap-2 p-2 rounded-lg border border-border/70 bg-card/60 hover:bg-muted/50 hover:border-cyan-500/40 text-left transition-colors cursor-pointer group"
-              >
-                <Code2 className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-foreground truncate group-hover:text-cyan-500">
-                    TypeScript
-                  </div>
-                  <div className="text-[10px] text-muted-foreground truncate">Script editor</div>
-                </div>
-              </button>
+            <div className="divide-y divide-border border-y border-border">
+              {FORMAT_GROUPS.map(group => {
+                const Icon = group.icon;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    onClick={triggerFilePicker}
+                    className="w-full py-2 px-1.5 flex items-center justify-between gap-3 hover:bg-surface-subtle transition-colors cursor-pointer text-left group"
+                  >
+                    <span className="flex items-center gap-2 text-xs font-medium text-foreground min-w-0">
+                      <Icon className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                      <span className="truncate">{group.title}</span>
+                    </span>
+                    <span className="text-[11px] font-mono text-muted-foreground truncate shrink-0">
+                      {group.formats}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+          </section>
+
+          {/* Quiet Keyboard Navigation Legend */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Kbd>⌘K</Kbd>
+              <span>Search &amp; commands</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Kbd>⌘\</Kbd>
+              <span>Split view</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Kbd>⌘I</Kbd>
+              <span>Inspector</span>
+            </span>
           </div>
-        )}
-
-        {/* Quiet Privacy & Local Guarantee */}
-        <div className="inline-flex items-center gap-2 text-[11px] text-muted-foreground pt-0.5">
-          <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>100% In-Memory & Client-Side · No files are ever uploaded or transmitted</span>
         </div>
       </div>
     </div>

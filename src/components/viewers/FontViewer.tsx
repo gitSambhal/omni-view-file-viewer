@@ -5,18 +5,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  Type,
-  Sliders,
-  Grid,
-  List,
-  Sparkles,
-  RotateCcw,
-  Copy,
-  Check,
-  ZoomIn,
-  ZoomOut
-} from 'lucide-react';
+import { Type, Sliders, Grid, List, Check } from 'lucide-react';
 
 interface FontViewerProps {
   arrayBuffer?: ArrayBuffer;
@@ -27,14 +16,11 @@ const SAMPLE_TEXT_OPTIONS = [
   'The quick brown fox jumps over the lazy dog',
   'Sphinx of black quartz, judge my vow',
   'Pack my box with five dozen liquor jugs',
-  'How razorback-jumping frogs can level six piqued gymnasts!',
-  'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !@#$%^&*()',
-  'Jackdaws love my big sphinx of quartz'
 ];
 
 export const FontViewer: React.FC<FontViewerProps> = ({
   arrayBuffer,
-  filename = 'custom_font.ttf'
+  filename = 'custom_font.ttf',
 }) => {
   const [fontFamilyName, setFontFamilyName] = useState<string>('CustomPreviewFont');
   const [customText, setCustomText] = useState<string>('The quick brown fox jumps over the lazy dog');
@@ -44,7 +30,6 @@ export const FontViewer: React.FC<FontViewerProps> = ({
   const [lineHeight, setLineHeight] = useState<number>(1.4);
   const [copiedGlyph, setCopiedGlyph] = useState<string | null>(null);
 
-  // Dynamic Font Registration via FontFace API
   useEffect(() => {
     if (!arrayBuffer) return;
     const fontId = `OmniViewFont_${Date.now()}`;
@@ -52,9 +37,9 @@ export const FontViewer: React.FC<FontViewerProps> = ({
 
     try {
       const font = new FontFace(fontId, arrayBuffer);
-      font.load().then(loadedFont => {
+      font.load().then((loadedFont) => {
         document.fonts.add(loadedFont);
-      }).catch(err => {
+      }).catch((err) => {
         console.warn('FontFace load error:', err);
       });
     } catch (e) {
@@ -62,16 +47,11 @@ export const FontViewer: React.FC<FontViewerProps> = ({
     }
   }, [arrayBuffer]);
 
-  // Standard Glyph Sets (Latin, Numbers, Symbols)
   const glyphs = useMemo(() => {
     const chars: string[] = [];
-    // Uppercase
     for (let i = 65; i <= 90; i++) chars.push(String.fromCharCode(i));
-    // Lowercase
     for (let i = 97; i <= 122; i++) chars.push(String.fromCharCode(i));
-    // Numbers
     for (let i = 48; i <= 57; i++) chars.push(String.fromCharCode(i));
-    // Punctuation & Symbols
     const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?/~`"\'\\§±©®™€£¥₹';
     for (const s of symbols) chars.push(s);
     return chars;
@@ -86,69 +66,61 @@ export const FontViewer: React.FC<FontViewerProps> = ({
   const waterfallSizes = [12, 16, 20, 24, 32, 40, 48, 64, 72];
 
   return (
-    <div className="flex flex-col h-full w-full bg-slate-900 text-slate-100 font-sans overflow-hidden">
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-slate-950 border-b border-slate-800 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Type className="w-4 h-4 text-pink-400" />
-            <span className="font-bold text-sm text-slate-200">Typography & Font Studio</span>
-          </div>
-          <span className="text-xs font-mono text-slate-400 truncate max-w-xs">{filename}</span>
+    <div className="flex flex-col h-full w-full bg-background text-foreground font-sans overflow-hidden">
+      {/* Quiet View Switch Strip */}
+      <div className="h-8 px-4 border-b border-border/50 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <Type className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <span className="text-[11px] font-mono text-muted-foreground">Typeface Specimen</span>
         </div>
 
-        {/* View Mode Switcher */}
-        <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800 text-xs">
+        <div className="apple-segmented-track shrink-0">
           <button
             onClick={() => setActiveTab('waterfall')}
-            className={`px-3 py-1 rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'waterfall' ? 'bg-pink-600 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
+            className={`apple-segmented-item flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+              activeTab === 'waterfall' ? 'apple-segmented-item-active' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            <List className="w-3.5 h-3.5" />
-            Waterfall
+            <List className="w-3 h-3" />
+            <span>Waterfall</span>
           </button>
           <button
             onClick={() => setActiveTab('glyphs')}
-            className={`px-3 py-1 rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'glyphs' ? 'bg-pink-600 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
+            className={`apple-segmented-item flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+              activeTab === 'glyphs' ? 'apple-segmented-item-active' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Grid className="w-3.5 h-3.5" />
-            Glyphs ({glyphs.length})
+            <Grid className="w-3 h-3" />
+            <span>Glyphs ({glyphs.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('specimen')}
-            className={`px-3 py-1 rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'specimen' ? 'bg-pink-600 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
+            className={`apple-segmented-item flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+              activeTab === 'specimen' ? 'apple-segmented-item-active' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Sliders className="w-3.5 h-3.5" />
-            Interactive Specimen
+            <Sliders className="w-3 h-3" />
+            <span>Specimen</span>
           </button>
         </div>
       </div>
 
-      {/* Interactive Controls Bar */}
-      <div className="p-3 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4 shrink-0">
-        <div className="flex-1 min-w-[280px]">
-          <input
-            type="text"
-            value={customText}
-            onChange={e => setCustomText(e.target.value)}
-            placeholder="Type sample sentence..."
-            className="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-pink-500"
-          />
-        </div>
+      {/* Interactive Input Bar */}
+      <div className="px-3 py-2 bg-background border-b border-border flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <input
+          type="text"
+          value={customText}
+          onChange={(e) => setCustomText(e.target.value)}
+          placeholder="Type sample sentence..."
+          className="flex-1 min-w-[220px] h-7 px-2.5 text-xs bg-surface-subtle border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
+        />
 
-        {/* Quick presets */}
-        <div className="hidden lg:flex items-center gap-1.5 text-[11px]">
-          <span className="text-slate-500 font-semibold">Presets:</span>
-          {SAMPLE_TEXT_OPTIONS.slice(0, 2).map((opt, i) => (
+        <div className="hidden lg:flex items-center gap-1 text-[11px]">
+          {SAMPLE_TEXT_OPTIONS.map((opt, i) => (
             <button
               key={i}
               onClick={() => setCustomText(opt)}
-              className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 truncate max-w-[140px] cursor-pointer"
+              className="h-7 px-2 rounded-md bg-surface-subtle hover:bg-muted text-muted-foreground hover:text-foreground border border-border truncate max-w-[150px] cursor-pointer transition-colors"
             >
               {opt}
             </button>
@@ -157,23 +129,22 @@ export const FontViewer: React.FC<FontViewerProps> = ({
       </div>
 
       {/* Main Preview Area */}
-      <div className="flex-1 overflow-y-auto p-6 min-h-0">
-        {/* 1. Waterfall View */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
         {activeTab === 'waterfall' && (
-          <div className="space-y-8 max-w-5xl mx-auto">
-            {waterfallSizes.map(sz => (
-              <div key={sz} className="space-y-2 border-b border-slate-800/60 pb-6">
-                <div className="flex items-center justify-between text-[11px] font-mono text-slate-500">
+          <div className="space-y-6 max-w-5xl mx-auto">
+            {waterfallSizes.map((sz) => (
+              <div key={sz} className="space-y-1.5 border-b border-border pb-5">
+                <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-muted-foreground">
                   <span>{sz}px</span>
-                  <span>{sz * 0.75}pt</span>
+                  <span>{(sz * 0.75).toFixed(1)}pt</span>
                 </div>
                 <div
                   style={{
                     fontFamily: fontFamilyName,
                     fontSize: `${sz}px`,
-                    lineHeight: 1.3
+                    lineHeight: 1.3,
                   }}
-                  className="text-slate-100 break-words select-text"
+                  className="text-foreground break-words select-text"
                 >
                   {customText || 'The quick brown fox jumps over the lazy dog'}
                 </div>
@@ -182,74 +153,76 @@ export const FontViewer: React.FC<FontViewerProps> = ({
           </div>
         )}
 
-        {/* 2. Glyph Character Grid View */}
         {activeTab === 'glyphs' && (
-          <div className="max-w-5xl mx-auto space-y-4">
-            <div className="text-xs text-slate-400 flex items-center justify-between">
-              <span>Standard Character Set ({glyphs.length} glyphs)</span>
-              <span>Click any glyph to copy character</span>
+          <div className="max-w-5xl mx-auto space-y-3">
+            <div className="text-xs text-muted-foreground flex items-center justify-between font-mono tabular-nums">
+              <span>{glyphs.length} glyphs</span>
+              <span>Click any glyph to copy</span>
             </div>
-            <div className="grid grid-cols-4 sm:grid-cols-8 md:grid-cols-12 gap-2.5">
-              {glyphs.map((char, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleCopyChar(char)}
-                  className="p-3 bg-slate-950 hover:bg-pink-900/30 border border-slate-800 hover:border-pink-500/40 rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer group shadow-sm"
-                >
-                  <span
-                    style={{ fontFamily: fontFamilyName }}
-                    className="text-2xl text-slate-100 group-hover:text-pink-300 group-hover:scale-110 transition-transform"
+            <div className="grid grid-cols-4 sm:grid-cols-8 md:grid-cols-12 gap-2">
+              {glyphs.map((char, idx) => {
+                const isCopied = copiedGlyph === char;
+                return (
+                  <button
+                    key={idx}
+                    onClick={() => handleCopyChar(char)}
+                    className={`p-2.5 bg-card hover:bg-surface-subtle border rounded-lg flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer group ${
+                      isCopied ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-border hover:border-primary/40'
+                    }`}
                   >
-                    {char}
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-500 group-hover:text-pink-400">
-                    {char.charCodeAt(0).toString(16).toUpperCase()}
-                  </span>
-                </button>
-              ))}
+                    <span
+                      style={{ fontFamily: fontFamilyName }}
+                      className="text-xl text-foreground group-hover:text-primary transition-colors"
+                    >
+                      {char}
+                    </span>
+                    <span className="text-[10px] font-mono tabular-nums text-muted-foreground flex items-center gap-0.5">
+                      {isCopied ? <Check className="w-2.5 h-2.5 text-emerald-500" /> : `U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* 3. Interactive Specimen Customizer */}
         {activeTab === 'specimen' && (
-          <div className="max-w-4xl mx-auto space-y-6">
-            {/* Sliders */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-slate-400">
+          <div className="max-w-4xl mx-auto space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-card p-4 rounded-lg border border-border">
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Font Size</span>
-                  <span className="font-mono font-bold text-pink-400">{fontSize}px</span>
+                  <span className="font-mono font-semibold text-foreground tabular-nums">{fontSize}px</span>
                 </div>
                 <input
                   type="range"
                   min="12"
                   max="120"
                   value={fontSize}
-                  onChange={e => setFontSize(Number(e.target.value))}
-                  className="w-full accent-pink-500 cursor-pointer"
+                  onChange={(e) => setFontSize(Number(e.target.value))}
+                  className="w-full accent-primary cursor-pointer"
                 />
               </div>
 
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-slate-400">
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Letter Spacing</span>
-                  <span className="font-mono font-bold text-pink-400">{letterSpacing}px</span>
+                  <span className="font-mono font-semibold text-foreground tabular-nums">{letterSpacing}px</span>
                 </div>
                 <input
                   type="range"
                   min="-4"
                   max="20"
                   value={letterSpacing}
-                  onChange={e => setLetterSpacing(Number(e.target.value))}
-                  className="w-full accent-pink-500 cursor-pointer"
+                  onChange={(e) => setLetterSpacing(Number(e.target.value))}
+                  className="w-full accent-primary cursor-pointer"
                 />
               </div>
 
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-slate-400">
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Line Height</span>
-                  <span className="font-mono font-bold text-pink-400">{lineHeight}</span>
+                  <span className="font-mono font-semibold text-foreground tabular-nums">{lineHeight}</span>
                 </div>
                 <input
                   type="range"
@@ -257,14 +230,13 @@ export const FontViewer: React.FC<FontViewerProps> = ({
                   max="2.5"
                   step="0.1"
                   value={lineHeight}
-                  onChange={e => setLineHeight(Number(e.target.value))}
-                  className="w-full accent-pink-500 cursor-pointer"
+                  onChange={(e) => setLineHeight(Number(e.target.value))}
+                  className="w-full accent-primary cursor-pointer"
                 />
               </div>
             </div>
 
-            {/* Editable Canvas */}
-            <div className="bg-slate-950 border border-slate-800 rounded-3xl p-8 min-h-[360px] shadow-2xl">
+            <div className="bg-card border border-border rounded-lg p-6 sm:p-8 min-h-[320px]">
               <div
                 contentEditable
                 suppressContentEditableWarning
@@ -272,9 +244,9 @@ export const FontViewer: React.FC<FontViewerProps> = ({
                   fontFamily: fontFamilyName,
                   fontSize: `${fontSize}px`,
                   letterSpacing: `${letterSpacing}px`,
-                  lineHeight: lineHeight
+                  lineHeight,
                 }}
-                className="outline-none text-slate-100 select-text break-words"
+                className="outline-none text-foreground select-text break-words"
               >
                 {customText}
               </div>

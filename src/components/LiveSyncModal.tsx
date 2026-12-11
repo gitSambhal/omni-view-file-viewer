@@ -1,7 +1,7 @@
 /**
  * @license Apache-2.0
  * Developer: Suhail Akhtar (https://suhail.top)
- * OmniView Live Sync Dashboard & Telemetry (shadcn/ui + Radix UI)
+ * OmniView Live Sync Monitor (shadcn/ui + Radix UI)
  */
 
 import React from 'react';
@@ -16,8 +16,6 @@ import {
   DialogDescription,
 } from './ui/dialog';
 import { Button } from './ui/button';
-import { Card } from './ui/card';
-import { Badge } from './ui/badge';
 import {
   Table,
   TableHeader,
@@ -57,22 +55,22 @@ export const LiveSyncModal: React.FC<LiveSyncModalProps> = ({
     <Dialog open={isOpen} onOpenChange={open => !open && onClose()}>
       <DialogContent className="max-w-3xl p-0 gap-0 overflow-hidden">
         {/* Header */}
-        <DialogHeader className="p-4 border-b border-border bg-muted/40 text-left">
+        <DialogHeader className="p-4 pr-12 border-b border-border bg-surface-subtle text-left">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-              <RefreshCw className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
+            <div className="w-9 h-9 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center shrink-0">
+              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <DialogTitle className="text-base font-bold">Live Sync Dashboard & Telemetry</DialogTitle>
+                <DialogTitle className="text-sm font-semibold">Live Disk Sync</DialogTitle>
                 {isSyncing && (
-                  <Badge variant="secondary" className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400 animate-pulse">
-                    Syncing Changes...
-                  </Badge>
+                  <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                    · Syncing
+                  </span>
                 )}
               </div>
               <DialogDescription className="text-xs mt-0.5">
-                Real-time disk monitoring and sync metadata telemetry
+                Real-time disk timestamp monitoring and reload history
               </DialogDescription>
             </div>
           </div>
@@ -80,77 +78,77 @@ export const LiveSyncModal: React.FC<LiveSyncModalProps> = ({
 
         {/* Body */}
         <ScrollArea className="max-h-[65vh] p-5 space-y-5 text-xs">
-          {/* Metadata Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-            <Card className="p-3 bg-muted/30 border-border">
-              <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                <span>Active Monitored</span>
+          {/* Single-elevation 4-column summary strip (zero card-in-card nesting) */}
+          <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border border border-border rounded-lg bg-surface-subtle/50">
+            <div className="p-3.5">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1">
+                <span>Monitored</span>
                 <HardDrive className="w-3.5 h-3.5 text-primary" />
               </div>
-              <div className="text-xl font-bold text-foreground">
+              <div className="text-lg font-semibold text-foreground font-mono tabular-nums">
                 {liveTabs.length} / {tabs.length}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">Files watched</div>
-            </Card>
+            </div>
 
-            <Card className="p-3 bg-muted/30 border-border">
-              <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                <span>Polling Frequency</span>
+            <div className="p-3.5">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1">
+                <span>Interval</span>
                 <Clock className="w-3.5 h-3.5 text-amber-500" />
               </div>
-              <div className="text-xl font-bold text-foreground font-mono">
+              <div className="text-lg font-semibold text-foreground font-mono tabular-nums">
                 1.5s
               </div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">1500 ms interval</div>
-            </Card>
+              <div className="text-[11px] text-muted-foreground mt-0.5">1,500 ms poll</div>
+            </div>
 
-            <Card className="p-3 bg-muted/30 border-border">
-              <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                <span>Total Reloads</span>
+            <div className="p-3.5">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1">
+                <span>Reloads</span>
                 <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
               </div>
-              <div className="text-xl font-bold text-foreground font-mono">
+              <div className="text-lg font-semibold text-foreground font-mono tabular-nums">
                 {totalReloads}
               </div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">Auto-updates triggered</div>
-            </Card>
+              <div className="text-[11px] text-muted-foreground mt-0.5">Auto-updates</div>
+            </div>
 
-            <Card className="p-3 bg-muted/30 border-border">
-              <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                <span>Disk API Access</span>
+            <div className="p-3.5">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1">
+                <span>Disk API</span>
                 {isNativeSupported ? (
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                 ) : (
                   <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
                 )}
               </div>
-              <div className="text-xs font-bold text-foreground truncate">
-                {isNativeSupported ? 'Native File System' : 'Standard File API'}
+              <div className="text-xs font-semibold text-foreground truncate mt-1">
+                {isNativeSupported ? 'File System Access' : 'Standard File API'}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
-                {isNativeSupported ? 'Direct Handle Monitoring' : 'Fallback Mode'}
+                {isNativeSupported ? 'Native handle ready' : 'Fallback mode'}
               </div>
-            </Card>
+            </div>
           </div>
 
           {/* Monitored Files Table */}
-          <div className="mt-4 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              File Sync Telemetry Metadata
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-foreground">
+              Open Workspace Files
             </h3>
 
             {tabs.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground text-xs">
+              <div className="text-center py-8 text-muted-foreground text-xs border border-border rounded-lg">
                 No active tabs open in workspace.
               </div>
             ) : (
-              <Card className="overflow-hidden border border-border p-0">
+              <div className="overflow-hidden border border-border rounded-lg">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>File Name</TableHead>
-                      <TableHead>Sync Status</TableHead>
-                      <TableHead>Disk Handle</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Access</TableHead>
                       <TableHead>Last Synced</TableHead>
                       <TableHead>Reloads</TableHead>
                       <TableHead className="text-right">Action</TableHead>
@@ -161,33 +159,28 @@ export const LiveSyncModal: React.FC<LiveSyncModalProps> = ({
                       <TableRow key={tab.id}>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                            <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                             <span className="font-medium text-foreground truncate max-w-[160px]">
                               {tab.name}
                             </span>
                           </div>
-                          <div className="text-[10px] text-muted-foreground">
+                          <div className="text-[11px] font-mono tabular-nums text-muted-foreground">
                             {formatFileSize(tab.size)}
                           </div>
                         </TableCell>
 
-                        <TableCell>
+                        <TableCell className="text-xs font-mono">
                           {tab.liveSyncActive ? (
                             tab.syncStatus === 'syncing' ? (
-                              <Badge variant="secondary" className="gap-1 font-mono text-[10px] text-emerald-600 dark:text-emerald-400 animate-pulse">
+                              <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
                                 <RefreshCw className="w-3 h-3 animate-spin" />
-                                Syncing
-                              </Badge>
+                                <span>Syncing</span>
+                              </span>
                             ) : (
-                              <Badge variant="secondary" className="gap-1 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                Watching
-                              </Badge>
+                              <span className="text-emerald-600 dark:text-emerald-400">Watching</span>
                             )
                           ) : (
-                            <Badge variant="outline" className="font-mono text-[10px] text-muted-foreground">
-                              Disabled
-                            </Badge>
+                            <span className="text-muted-foreground">Paused</span>
                           )}
                         </TableCell>
 
@@ -195,21 +188,21 @@ export const LiveSyncModal: React.FC<LiveSyncModalProps> = ({
                           {tab.fileHandle ? (
                             <span className="text-emerald-600 dark:text-emerald-400 font-medium">Native Handle</span>
                           ) : (
-                            <span>Memory Sync</span>
+                            <span>Disk Slice</span>
                           )}
                         </TableCell>
 
-                        <TableCell className="text-xs font-mono text-muted-foreground">
+                        <TableCell className="text-xs font-mono tabular-nums text-muted-foreground">
                           {formatTimestamp(tab.lastSyncedAt)}
                         </TableCell>
 
-                        <TableCell className="text-xs font-mono font-bold text-foreground">
+                        <TableCell className="text-xs font-mono tabular-nums font-semibold text-foreground">
                           {tab.syncCount || 0}
                         </TableCell>
 
                         <TableCell className="text-right">
                           <Button
-                            variant={tab.liveSyncActive ? "outline" : "default"}
+                            variant={tab.liveSyncActive ? 'outline' : 'default'}
                             size="sm"
                             onClick={() => onToggleLiveSyncTab(tab.id)}
                             className="h-7 text-xs gap-1 ml-auto"
@@ -229,31 +222,28 @@ export const LiveSyncModal: React.FC<LiveSyncModalProps> = ({
                     ))}
                   </TableBody>
                 </Table>
-              </Card>
+              </div>
             )}
           </div>
 
-          {/* Educational Note */}
-          <Card className="bg-primary/5 border-primary/20 p-3.5 flex items-start gap-3 mt-4">
+          {/* Note */}
+          <div className="border-t border-border pt-3.5 flex items-start gap-2.5 text-xs text-muted-foreground">
             <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-            <div className="text-xs text-muted-foreground space-y-1">
-              <p className="font-semibold text-foreground">How Live Sync Works</p>
-              <p className="leading-relaxed">
-                When files are linked with native File Access API permissions, OmniView monitors disk timestamps every 1.5 seconds. Any edits made in external editors (VS Code, Excel, Photoshop, Word) automatically update the preview instantly without requiring page refreshes.
-              </p>
-            </div>
-          </Card>
+            <p className="leading-relaxed">
+              When files are opened with File System Access permissions, OmniView checks disk timestamps every 1.5 seconds and refreshes previews automatically on external edits.
+            </p>
+          </div>
         </ScrollArea>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-border bg-muted/40 flex justify-end">
+        <div className="px-5 py-3 border-t border-border bg-surface-subtle flex justify-end">
           <Button
             variant="default"
             size="sm"
             onClick={onClose}
             className="text-xs h-8"
           >
-            Close Dashboard
+            Close
           </Button>
         </div>
       </DialogContent>

@@ -7,7 +7,6 @@
 import React, { useState, useMemo } from 'react';
 import {
   Search,
-  Sparkles,
   Layers,
   ShieldCheck,
   Globe
@@ -66,47 +65,47 @@ export const SupportedFormatsModal: React.FC<SupportedFormatsModalProps> = ({
     <Dialog open={isOpen} onOpenChange={open => !open && onClose()}>
       <DialogContent className="max-w-4xl w-[95vw] h-[85vh] max-h-[850px] flex flex-col p-0 gap-0 overflow-hidden">
         {/* Header */}
-        <DialogHeader className="p-4 pr-12 border-b border-border bg-muted/40 text-left shrink-0">
+        <DialogHeader className="p-4 pr-12 border-b border-border bg-surface-subtle text-left shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 bg-primary/10 text-primary rounded-xl shrink-0">
-              <Layers className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-md border border-border bg-card text-primary flex items-center justify-center shrink-0">
+              <Layers className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <DialogTitle className="text-base font-bold">Supported File Formats & Capabilities</DialogTitle>
-                <Badge variant="secondary" className="font-mono text-[10px] shrink-0">
-                  {SUPPORTED_FORMATS.length}+ Native Formats
-                </Badge>
+                <DialogTitle className="text-sm font-semibold">Supported Formats</DialogTitle>
+                <span className="text-border" aria-hidden="true">·</span>
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  {SUPPORTED_FORMATS.length}+ formats
+                </span>
               </div>
               <DialogDescription className="text-xs mt-0.5">
-                100% Offline & Private Local Engine with In-Browser Sandboxes
+                Offline local parsing and direct-from-disk streaming with zero server uploads
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         {/* Filter & Search Bar */}
-        <div className="p-3 bg-muted/20 border-b border-border space-y-2.5 shrink-0">
+        <div className="p-3 bg-card border-b border-border space-y-2.5 shrink-0">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search by extension (e.g. .dbf, .mdb, .http, .pdf, .sqlite), format name, or reader features..."
-              className="pl-8 text-xs h-8 bg-background"
+              placeholder="Search by extension (e.g. .dbf, .iso, .pdf, .sqlite), format, or feature..."
+              className="pl-8 text-xs h-8 bg-surface-subtle"
             />
           </div>
 
-          {/* Category Chips Carousel */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
+          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 text-xs no-scrollbar">
             {SUPPORTED_CATEGORIES.map(cat => (
               <Button
                 key={cat.id}
-                variant={selectedCategory === cat.id ? "default" : "outline"}
+                variant={selectedCategory === cat.id ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setSelectedCategory(cat.id)}
-                className="h-7 text-xs px-2.5 rounded-lg"
+                className="h-7 text-xs px-2.5 rounded-md whitespace-nowrap shrink-0"
               >
                 {cat.label}
               </Button>
@@ -116,59 +115,47 @@ export const SupportedFormatsModal: React.FC<SupportedFormatsModalProps> = ({
 
         {/* Formats Grid */}
         <ScrollArea className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {filteredFormats.map((fmt, idx) => {
               const IconComp = fmt.icon;
               return (
                 <div
                   key={idx}
-                  className="bg-card border border-border rounded-xl p-3.5 space-y-2.5 transition-all group shadow-2xs hover:border-primary/40 flex flex-col justify-between"
+                  className="bg-surface-subtle/50 border border-border rounded-lg p-3.5 space-y-2.5 transition-colors group hover:border-foreground/25 flex flex-col justify-between"
                 >
-                  {/* Card Title & Ext Badge */}
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`p-1.5 rounded-lg bg-muted border border-border ${fmt.color} shrink-0`}>
-                          <IconComp className="w-4 h-4" />
-                        </div>
+                        <IconComp className={`w-4 h-4 ${fmt.color} shrink-0`} />
                         <div className="min-w-0">
-                          <h4 className="font-semibold text-xs text-foreground group-hover:text-primary transition-colors leading-snug break-words">
+                          <h4 className="font-semibold text-xs text-foreground leading-snug truncate">
                             {fmt.name}
                           </h4>
-                          <span className="text-[10px] font-mono text-muted-foreground">{fmt.categoryName}</span>
+                          <span className="text-[11px] text-muted-foreground">{fmt.categoryName}</span>
                         </div>
                       </div>
 
-                      <Badge variant="outline" className="font-mono font-bold text-[10px] shrink-0 text-right">
+                      <span className="font-mono font-semibold text-[11px] text-foreground shrink-0">
                         {fmt.extension}
-                      </Badge>
+                      </span>
                     </div>
 
-                    {/* Description */}
-                    <p className="text-[11px] text-muted-foreground leading-relaxed break-words">{fmt.description}</p>
+                    <p className="text-[11.5px] text-muted-foreground leading-relaxed break-words">{fmt.description}</p>
                   </div>
 
-                  {/* Capabilities Tags & SEO Trigger */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-border/40 mt-1">
-                    <div className="flex flex-wrap gap-1">
-                      {fmt.capabilities.map((cap, cIdx) => (
-                        <span
-                          key={cIdx}
-                          className="px-1.5 py-0.5 rounded bg-muted text-[9px] text-muted-foreground font-mono"
-                        >
-                          {cap}
-                        </span>
-                      ))}
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/70">
+                    <span className="text-[10.5px] font-mono text-muted-foreground truncate">
+                      {fmt.capabilities.join(' · ')}
+                    </span>
 
                     <button
                       type="button"
                       onClick={() => setSelectedSeoRecord(getFormatSeo(fmt.extension))}
-                      className="inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground hover:text-primary transition-colors cursor-pointer shrink-0 self-end sm:self-auto"
+                      className="inline-flex items-center gap-1 font-mono text-[10.5px] text-muted-foreground hover:text-primary transition-colors cursor-pointer shrink-0"
                       title="View SEO Snippet, Search Keywords & Schema.org JSON-LD"
                     >
                       <Globe className="w-3 h-3 text-primary" />
-                      <span>SEO Specs</span>
+                      <span>Specs</span>
                     </button>
                   </div>
                 </div>
@@ -178,7 +165,7 @@ export const SupportedFormatsModal: React.FC<SupportedFormatsModalProps> = ({
 
           {filteredFormats.length === 0 && (
             <div className="py-12 text-center space-y-2">
-              <p className="text-muted-foreground text-xs">No formats match your search criteria "{searchQuery}".</p>
+              <p className="text-muted-foreground text-xs">No formats match &ldquo;{searchQuery}&rdquo;.</p>
               <Button
                 variant="link"
                 size="sm"
@@ -202,10 +189,10 @@ export const SupportedFormatsModal: React.FC<SupportedFormatsModalProps> = ({
         />
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-muted/40 border-t border-border shrink-0">
-          <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span className="text-[11px]">All formats parse in-memory inside your browser with Zero Server Transmission.</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-surface-subtle border-t border-border shrink-0">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+            <span className="text-[11.5px]">All formats parse locally inside your browser with zero server uploads.</span>
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
@@ -219,7 +206,7 @@ export const SupportedFormatsModal: React.FC<SupportedFormatsModalProps> = ({
                 }}
                 className="h-8 gap-1.5 text-xs"
               >
-                <Sparkles className="w-3.5 h-3.5 text-primary" />
+                <Layers className="w-3.5 h-3.5 text-primary" />
                 <span>Load Samples</span>
               </Button>
             )}

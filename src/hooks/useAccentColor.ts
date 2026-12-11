@@ -1,12 +1,12 @@
 /**
  * @license Apache-2.0
  * Developer: Suhail Akhtar (https://suhail.top)
- * OmniView File Studio - Dynamic Modern Accent Theme Engine
+ * OmniView File Studio - Curated Accent Theme Engine
  */
 
 import { useState, useEffect, useCallback } from 'react';
 
-export type AccentColor = 'indigo' | 'emerald' | 'violet' | 'amber' | 'cyan' | 'rose';
+export type AccentColor = 'cobalt' | 'emerald' | 'amber' | 'cyan' | 'rose' | 'slate';
 
 export interface AccentOption {
   id: AccentColor;
@@ -18,46 +18,46 @@ export interface AccentOption {
 
 export const ACCENT_OPTIONS: AccentOption[] = [
   {
-    id: 'indigo',
-    label: 'Docs Blue',
-    lightHex: '#1A73E8',
-    darkHex: '#8AB4F8',
-    previewClass: 'bg-[#1A73E8]'
+    id: 'cobalt',
+    label: 'Cobalt Ink',
+    lightHex: '#1D4ED8',
+    darkHex: '#5B8DEF',
+    previewClass: 'bg-[#1D4ED8]'
   },
   {
     id: 'emerald',
-    label: 'Sheets Green',
-    lightHex: '#188038',
-    darkHex: '#81C995',
-    previewClass: 'bg-[#188038]'
+    label: 'Forest Pine',
+    lightHex: '#0F766E',
+    darkHex: '#2DD4BF',
+    previewClass: 'bg-[#0F766E]'
   },
   {
     id: 'amber',
-    label: 'Slides Amber',
-    lightHex: '#F29900',
-    darkHex: '#FDD663',
-    previewClass: 'bg-[#F29900]'
-  },
-  {
-    id: 'violet',
-    label: 'Forms Purple',
-    lightHex: '#7248B9',
-    darkHex: '#C58AF9',
-    previewClass: 'bg-[#7248B9]'
+    label: 'Burnished Amber',
+    lightHex: '#B45309',
+    darkHex: '#F59E0B',
+    previewClass: 'bg-[#B45309]'
   },
   {
     id: 'cyan',
-    label: 'Keep Teal',
-    lightHex: '#007B83',
-    darkHex: '#78D9EC',
-    previewClass: 'bg-[#007B83]'
+    label: 'Cobalt Cyan',
+    lightHex: '#0E7490',
+    darkHex: '#22D3EE',
+    previewClass: 'bg-[#0E7490]'
   },
   {
     id: 'rose',
-    label: 'Gmail Coral',
-    lightHex: '#D93025',
-    darkHex: '#F28B82',
-    previewClass: 'bg-[#D93025]'
+    label: 'Signal Carmine',
+    lightHex: '#BE123C',
+    darkHex: '#FB7185',
+    previewClass: 'bg-[#BE123C]'
+  },
+  {
+    id: 'slate',
+    label: 'Monochrome Ink',
+    lightHex: '#191714',
+    darkHex: '#F3EFEA',
+    previewClass: 'bg-[#3B332E]'
   }
 ];
 
@@ -67,7 +67,7 @@ export function useAccentColor() {
     if (saved && ACCENT_OPTIONS.some(opt => opt.id === saved)) {
       return saved as AccentColor;
     }
-    return 'indigo';
+    return 'cobalt';
   });
 
   useEffect(() => {

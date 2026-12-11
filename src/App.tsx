@@ -5,19 +5,22 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload, Columns2, X, Loader2, AlertTriangle, Binary, FileText, Trash2, Download } from 'lucide-react';
 import { useTheme } from './hooks/useTheme';
 import { useToast } from './hooks/useToast';
 import { useLiveSync } from './hooks/useLiveSync';
 import { TabFile, FileCategory } from './types/file';
-import { detectFileCategory, getFileExtension, probeAmbiguousCategory } from './services/fileDetector';
+import { detectFileCategory, getFileExtension, probeAmbiguousCategory, formatFileSize } from './services/fileDetector';
+import { getFreshDiskFile, readDiskTextWindow } from './services/diskReader';
 import { getSampleTabFiles } from './services/sampleFiles';
 import { generateSampleEpubBuffer } from './services/sampleEpub';
 import { generateSampleWavBlob, generateSampleVideoBlob } from './services/sampleMedia';
 
 import { Header } from './components/Header';
-import { TabBar } from './components/TabBar';
+import { DocumentBar } from './components/DocumentBar';
 import { Sidebar } from './components/Sidebar';
+import { MetadataDrawer } from './components/MetadataDrawer';
+import { UnsupportedFallback } from './components/UnsupportedFallback';
 import { CommandPalette } from './components/CommandPalette';
 import { DropZone } from './components/DropZone';
 import { Footer } from './components/Footer';
@@ -30,8 +33,9 @@ import { CodeRunnersModal } from './components/CodeRunnersModal';
 import { NpmTesterModal } from './components/NpmTesterModal';
 import { ToastContainer } from './components/Toast';
 import { HexViewer } from './components/HexViewer';
-import { ReaderSwitcher } from './components/ReaderSwitcher';
-import { WorkspaceToolbar } from './components/WorkspaceToolbar';
+import { ViewerErrorBoundary } from './components/ViewerErrorBoundary';
+import { DiskStreamBar } from './components/DiskStreamBar';
+import { Button } from './components/ui/button';
 
 import { PdfViewer } from './components/viewers/PdfViewer';
 import { DocxViewer } from './components/viewers/DocxViewer';
@@ -114,6 +118,15 @@ export default function App() {
   const [isRunnersGuideOpen, setIsRunnersGuideOpen] = useState<boolean>(false);
   const [isNpmTesterOpen, setIsNpmTesterOpen] = useState<boolean>(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
+  const [isMetadataOpen, setIsMetadataOpen] = useState<boolean>(false);
+  const [splitTabId, setSplitTabId] = useState<string | null>(null);
+  const [isSplitView, setIsSplitView] = useState<boolean>(false);
+  const [parsingState, setParsingState] = useState<{
+    active: boolean;
+    total: number;
+    completed: number;
+    currentName: string;
+  }>({ active: false, total: 0, completed: 0, currentName: '' });
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) return false;
     return true;
@@ -209,10 +222,10 @@ export default function App() {
     addToast('success', 'File Opened in Tab', `Opened "${extracted.name}" as an active workspace tab.`);
   }, [addToast]);
 
-  // Global Keyboard Shortcuts (Cmd/Ctrl + K for Command Palette, Cmd/Ctrl + B for Sidebar, Cmd/Ctrl + O for Open File, Cmd/Ctrl + W for Close Tab)
+  // Global Keyboard Shortcuts:
+  // Cmd/Ctrl+K (Palette), Cmd/Ctrl+B (Sidebar), Cmd/Ctrl+I (Metadata), Cmd/Ctrl+\ (Split), Cmd/Ctrl+O (Open), Cmd/Ctrl+W (Close), Ctrl+Tab (Cycle)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger if user is typing in an input or textarea (unless Cmd/Ctrl key is pressed)
       const target = e.target as HTMLElement;
       const isInput =
         target &&
@@ -228,9 +241,30 @@ export default function App() {
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         setIsSidebarOpen(prev => !prev);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
+        e.preventDefault();
+        setIsMetadataOpen(prev => !prev);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault();
+        setIsSplitView(prev => {
+          const next = !prev;
+          if (next && !splitTabId && tabs.length > 1) {
+            const alt = tabs.find(t => t.id !== activeTabId);
+            if (alt) setSplitTabId(alt.id);
+          }
+          return next;
+        });
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') {
         e.preventDefault();
         handleOpenFilePicker();
+      } else if (e.ctrlKey && e.key === 'Tab') {
+        if (tabs.length > 1) {
+          e.preventDefault();
+          const currentIndex = tabs.findIndex(t => t.id === activeTabId);
+          const dir = e.shiftKey ? -1 : 1;
+          const nextIndex = currentIndex === -1 ? 0 : (currentIndex + dir + tabs.length) % tabs.length;
+          setActiveTabId(tabs[nextIndex].id);
+        }
       } else if (!isInput && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'w') {
         if (activeTabId) {
           e.preventDefault();
@@ -240,13 +274,17 @@ export default function App() {
             else setActiveTabId(null);
             return rem;
           });
+          if (splitTabId === activeTabId) {
+            setSplitTabId(null);
+            setIsSplitView(false);
+          }
         }
       }
     };
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [activeTabId]);
+  }, [activeTabId, splitTabId, tabs]);
 
   // Global Clipboard Paste Listener (Ctrl+V / Cmd+V anywhere when not focused on an input)
   useEffect(() => {
@@ -346,56 +384,87 @@ export default function App() {
     onNotify: handleNotify
   });
 
-  // Process raw File object into TabFile
-  const processFile = async (file: File, handle?: FileSystemFileHandle, sourceUrl?: string): Promise<TabFile> => {
+  const hydratingIdsRef = useRef<Set<string>>(new Set());
+  const recentTabIdsRef = useRef<string[]>([]);
+
+  const SKIP_DIR_NAMES = useMemo(
+    () => new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', '__pycache__', '.cache', 'target']),
+    []
+  );
+
+  // Determine whether a tab should read text, binary buffer, or stream directly from disk via ObjectURL / File.slice()
+  const getHydrationStrategy = useCallback((cat: FileCategory, ext: string, mime: string, _fileSize: number = 0): 'stream' | 'text' | 'binary' => {
+    if (cat === 'video' || cat === 'audio' || cat === 'pdf' || cat === 'archive' || cat === 'binary') return 'stream';
+    if (cat === 'image' && ext !== 'svg') return 'stream';
+
+    const isBinaryEbook = ['epub', 'mobi', 'azw', 'azw3', 'odt', 'pages', 'key', 'numbers', 'odp'].includes(ext);
+    if (isBinaryEbook) return 'binary';
+
+    const isBinaryDb = ['db', 'sqlite', 'sqlite3', 'accdb', 'mdb', 'dbf', 'parquet'].includes(ext);
+    if (cat === 'database' && isBinaryDb) return 'binary';
+
+    const isBinaryCert = ['der', 'p12', 'pfx'].includes(ext);
+    if (cat === 'certificate' && isBinaryCert) return 'binary';
+
+    if (cat === 'excel' && !['csv', 'tsv'].includes(ext)) return 'binary';
+
+    const isTextFormat =
+      [
+        'code',
+        'html',
+        'markdown',
+        'text',
+        'json',
+        'log',
+        'subtitle',
+        'geojson',
+        'http'
+      ].includes(cat) ||
+      (cat === 'database' && !isBinaryDb) ||
+      (cat === 'certificate' && !isBinaryCert) ||
+      ['csv', 'tsv', 'svg'].includes(ext) ||
+      mime.startsWith('text/') ||
+      [
+        'ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'sql', 'json', 'xml', 'yaml', 'yml',
+        'env', 'ini', 'toml', 'log', 'srt', 'vtt', 'properties', 'http', 'rest',
+        'pem', 'crt', 'cer', 'key', 'pub', 'csr', 'rtf'
+      ].includes(ext);
+
+    if (isTextFormat) return 'text';
+    return 'binary';
+  }, []);
+
+  // Process raw File object into TabFile (Zero-copy metadata-first ingestion: opens 100s of files in ms)
+  const processFile = async (
+    file: File,
+    handle?: FileSystemFileHandle,
+    sourceUrl?: string,
+    relativePath?: string
+  ): Promise<TabFile> => {
     let category = detectFileCategory(file.name, file.type);
     const ext = getFileExtension(file.name);
     const tabId = `file-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
 
-    // Intelligently probe leading bytes for ambiguous types (.ts, .mts) or unknown/binary files to guarantee category accuracy
-    if (file.size > 0 && (['ts', 'mts'].includes(ext) || category === 'binary' || !ext)) {
+    // Probe only first 2 KB for ambiguous extensions (.ts, .mts) or unknown binaries
+    if (file.size > 0 && (['ts', 'mts'].includes(ext) || category === 'binary' || category === 'hex' || !ext)) {
       try {
         const sampleSlice = await file.slice(0, 2048).arrayBuffer();
         category = probeAmbiguousCategory(file.name, category, sampleSlice);
       } catch (_) {}
     }
 
-    let textContent: string | undefined;
-    let arrayBuffer: ArrayBuffer | undefined;
+    // Instant zero-copy Blob URL pointer for streaming media, PDFs, images, and downloads
     let objectUrl: string | undefined;
-
-    // 1. Instant zero-copy streaming object URL for media / documents / preview
     try {
       objectUrl = URL.createObjectURL(file);
     } catch (_) {}
 
-    // 2. Read text content for text-based formats (safe buffer size up to 15MB)
-    const isBinaryEbook = ['epub', 'mobi', 'azw', 'azw3', 'odt', 'pages', 'key', 'numbers', 'odp'].includes(ext);
-    const isTextFormat = (!isBinaryEbook && [
-      'code', 'markdown', 'text', 'json', 'log', 'subtitle', 'geojson', 'database', 'http', 'certificate'
-    ].includes(category)) || (!isBinaryEbook && file.type.startsWith('text/')) || ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'sql', 'csv', 'tsv', 'json', 'xml', 'yaml', 'yml', 'env', 'ini', 'toml', 'log', 'srt', 'vtt', 'properties', 'http', 'rest', 'pem', 'crt', 'cer', 'key', 'pub', 'csr', 'rtf'].includes(ext);
-
-    if (isTextFormat && file.size < 15 * 1024 * 1024) {
-      try {
-        textContent = await file.text();
-      } catch (_) {}
-    }
-
-    // 3. Read ArrayBuffer for binary/archive parsing (up to 150MB for archives/disk images, 40MB for others)
-    const maxBufferSize = category === 'archive' || category === 'binary' ? 150 * 1024 * 1024 : 40 * 1024 * 1024;
-    if (category !== 'video' && category !== 'audio' && file.size < maxBufferSize) {
-      try {
-        arrayBuffer = await file.arrayBuffer();
-      } catch (_) {}
-    } else if (file.size < 5 * 1024 * 1024) {
-      try {
-        arrayBuffer = await file.arrayBuffer();
-      } catch (_) {}
-    }
+    const derivedPath = relativePath || (file as any).webkitRelativePath || undefined;
 
     return {
       id: tabId,
       name: file.name,
+      relativePath: derivedPath,
       size: file.size,
       type: file.type || 'application/octet-stream',
       lastModified: file.lastModified,
@@ -403,10 +472,10 @@ export default function App() {
       category,
       fileRaw: file,
       fileHandle: handle,
-      arrayBuffer,
-      textContent,
       objectUrl,
       sourceUrl,
+      isHydrated: false,
+      isLoadingContent: false,
       liveSyncActive: !!handle,
       lastSyncedAt: Date.now(),
       syncStatus: 'synced',
@@ -414,6 +483,262 @@ export default function App() {
       zoomLevel: 100
     };
   };
+
+  // Free cached buffers across all unmodified background file-backed tabs
+  const evictBackgroundCaches = useCallback(
+    (preserveIds: string[] = []) => {
+      const protectedSet = new Set(preserveIds.filter(Boolean));
+      setTabs(prev =>
+        prev.map(t =>
+          t.fileRaw && !t.hasUnsavedChanges && !protectedSet.has(t.id) && (t.arrayBuffer || t.textContent)
+            ? { ...t, arrayBuffer: undefined, textContent: undefined, isHydrated: false, isPartialPreview: false }
+            : t
+        )
+      );
+    },
+    []
+  );
+
+  // Global uncaught error & unhandled rejection safeguard (catches background OOM/worker failures)
+  useEffect(() => {
+    const isMemErr = (msg: string) =>
+      /out of memory|allocation|invalid array length|invalid string length|quota|call stack/i.test(msg);
+
+    const handleGlobalError = (event: ErrorEvent) => {
+      const msg = event.message || event.error?.message || '';
+      if (!msg) return;
+      if (isMemErr(msg)) {
+        event.preventDefault();
+        evictBackgroundCaches([activeTabId || '', isSplitView && splitTabId ? splitTabId : '']);
+        addToast(
+          'warning',
+          'Browser Memory Limit Protection',
+          'Freed background tab buffers to keep your active workspace responsive.'
+        );
+      }
+    };
+
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason = event.reason;
+      const msg = typeof reason === 'string' ? reason : reason?.message || '';
+      if (!msg) return;
+      if (isMemErr(msg)) {
+        event.preventDefault();
+        evictBackgroundCaches([activeTabId || '', isSplitView && splitTabId ? splitTabId : '']);
+        addToast(
+          'warning',
+          'Memory Allocation Prevented',
+          'Cleared inactive tab buffers after a large file exceeded browser RAM limits.'
+        );
+      }
+    };
+
+    window.addEventListener('error', handleGlobalError);
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+    return () => {
+      window.removeEventListener('error', handleGlobalError);
+      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+    };
+  }, [activeTabId, splitTabId, isSplitView, evictBackgroundCaches, addToast]);
+
+  // Lazy on-demand hydration + LRU background memory eviction (keeps RAM < 250 MB across hundreds of tabs)
+  useEffect(() => {
+    const visibleIds = [activeTabId, isSplitView ? splitTabId : null].filter(
+      (id): id is string => !!id && id !== 'welcome'
+    );
+    if (visibleIds.length === 0) return;
+
+    // Update LRU recency order
+    recentTabIdsRef.current = [
+      ...visibleIds,
+      ...recentTabIdsRef.current.filter(id => !visibleIds.includes(id))
+    ];
+
+    const targets = visibleIds
+      .map(id => tabs.find(t => t.id === id))
+      .filter((t): t is TabFile =>
+        !!t &&
+        !!t.fileRaw &&
+        !t.isHydrated &&
+        !t.isLoadingContent &&
+        !t.loadError &&
+        t.viewMode !== 'hex' &&
+        !hydratingIdsRef.current.has(t.id)
+      );
+
+    if (targets.length === 0) return;
+
+    targets.forEach(async (tab) => {
+      const file = (await getFreshDiskFile(tab)) || tab.fileRaw;
+      if (!file) return;
+
+      hydratingIdsRef.current.add(tab.id);
+      setTabs(prev => prev.map(t => (t.id === tab.id ? { ...t, fileRaw: file, size: file.size, isLoadingContent: true, loadError: undefined } : t)));
+
+      const currentCategory = tab.activeReader || tab.category;
+      const strategy = getHydrationStrategy(currentCategory, tab.extension, tab.type, file.size);
+
+      let textContent: string | undefined;
+      let arrayBuffer: ArrayBuffer | undefined;
+      let isPartialPreview = false;
+      let diskStreamOffset = tab.diskStreamOffset;
+      let diskStreamEndOffset = tab.diskStreamEndOffset;
+      let diskStreamWindowBytes = tab.diskStreamWindowBytes;
+      let loadError: string | undefined;
+
+      const formatReadError = async (err: any): Promise<string> => {
+        const name = err?.name || '';
+        const msg = err?.message || '';
+        const canSlice = await file
+          .slice(0, Math.min(file.size, 64))
+          .arrayBuffer()
+          .then(() => true)
+          .catch(() => false);
+
+        if (file.size >= 1.9 * 1024 * 1024 * 1024 || (name === 'NotReadableError' && canSlice)) {
+          return `Browsers cannot load a single contiguous ${formatFileSize(file.size)} buffer into JavaScript RAM (~2 GB hard browser limit). The file on disk is readable — use Stream in Hex or Direct Disk Read instead.`;
+        }
+        if (name === 'NotReadableError' || name === 'NotFoundError') {
+          return 'The browser lost disk read access or the file was moved/modified on disk. Re-open the file to continue.';
+        }
+        if (name === 'SecurityError' || name === 'NotAllowedError') {
+          return 'Browser permission to read this file was denied or expired.';
+        }
+        if (err instanceof RangeError || /memory|allocation|length|quota/i.test(msg)) {
+          return `Not enough browser heap RAM to buffer "${tab.name}" (${formatFileSize(file.size)}).`;
+        }
+        return msg || `Could not read "${tab.name}" from local storage.`;
+      };
+
+      try {
+        if (strategy === 'text') {
+          const TEXT_FULL_LIMIT = 2 * 1024 * 1024;
+          const DEFAULT_WINDOW_BYTES = tab.diskStreamWindowBytes || 2 * 1024 * 1024;
+          if (file.size <= TEXT_FULL_LIMIT || (tab.bypassSizeLimit && file.size <= 500 * 1024 * 1024)) {
+            if (tab.bypassSizeLimit) {
+              evictBackgroundCaches([tab.id, ...visibleIds]);
+            }
+            try {
+              const win = await readDiskTextWindow(file, 0, file.size);
+              textContent = win.text;
+              diskStreamOffset = 0;
+              diskStreamEndOffset = win.endOffset;
+              isPartialPreview = false;
+            } catch (readErr: any) {
+              if (tab.bypassSizeLimit) {
+                throw readErr;
+              }
+              const win = await readDiskTextWindow(file, 0, DEFAULT_WINDOW_BYTES, {
+                alignLines: false,
+                prependFirstLineHeader: ['csv', 'tsv'].includes(tab.extension.toLowerCase())
+              });
+              textContent = win.text;
+              diskStreamOffset = win.startOffset;
+              diskStreamEndOffset = win.endOffset;
+              diskStreamWindowBytes = DEFAULT_WINDOW_BYTES;
+              isPartialPreview = win.isPartial;
+            }
+          } else {
+            const reqOffset = tab.diskStreamOffset || 0;
+            const win = await readDiskTextWindow(file, reqOffset, DEFAULT_WINDOW_BYTES, {
+              alignLines: reqOffset > 0,
+              prependFirstLineHeader: ['csv', 'tsv'].includes(tab.extension.toLowerCase())
+            });
+            textContent = win.text;
+            diskStreamOffset = win.startOffset;
+            diskStreamEndOffset = win.endOffset;
+            diskStreamWindowBytes = DEFAULT_WINDOW_BYTES;
+            isPartialPreview = win.isPartial;
+          }
+        } else if (strategy === 'binary') {
+          const MAX_BINARY_PARSE = 250 * 1024 * 1024;
+          const BROWSER_BUFFER_CEILING = 1.9 * 1024 * 1024 * 1024;
+          if (file.size >= BROWSER_BUFFER_CEILING) {
+            loadError = `"${tab.name}" is ${formatFileSize(file.size)}, which exceeds the browser's ~2 GB single-ArrayBuffer limit. Stream raw bytes cleanly in Hex mode without buffering the whole file.`;
+          } else if (file.size <= MAX_BINARY_PARSE || tab.bypassSizeLimit) {
+            if (tab.bypassSizeLimit) {
+              evictBackgroundCaches([tab.id, ...visibleIds]);
+            }
+            try {
+              arrayBuffer = await file.arrayBuffer();
+            } catch (bufErr: any) {
+              if (bufErr instanceof RangeError || /memory|allocation|length/i.test(bufErr?.message || '')) {
+                evictBackgroundCaches([tab.id, ...visibleIds]);
+                await new Promise(resolve => setTimeout(resolve, 40));
+                arrayBuffer = await file.arrayBuffer();
+              } else {
+                throw bufErr;
+              }
+            }
+          } else {
+            loadError = `"${tab.name}" (${formatFileSize(file.size)}) exceeds the 250 MB safe browser parser budget for full container decoding. Stream bytes instantaneously in Hex mode or choose Load Full File Anyway if your device has sufficient RAM.`;
+            addToast(
+              'warning',
+              'Large Binary Container (>250 MB)',
+              `"${tab.name}" exceeds the default 250 MB safety limit. Stream in Hex or bypass the limit from the pane.`
+            );
+          }
+        }
+      } catch (err: any) {
+        loadError = await formatReadError(err);
+        addToast('error', 'Failed to Read File', loadError);
+      } finally {
+        hydratingIdsRef.current.delete(tab.id);
+      }
+
+      setTabs(prev => {
+        const updated = prev.map(t =>
+          t.id === tab.id
+            ? {
+                ...t,
+                textContent: textContent !== undefined ? textContent : t.textContent,
+                arrayBuffer: arrayBuffer !== undefined ? arrayBuffer : t.arrayBuffer,
+                isHydrated: true,
+                isLoadingContent: false,
+                isPartialPreview,
+                diskStreamOffset,
+                diskStreamEndOffset,
+                diskStreamWindowBytes,
+                loadError
+              }
+            : t
+        );
+
+        // Enforce 250 MB LRU budget across background unmodified file-backed tabs
+        const LRU_BUDGET_BYTES = 250 * 1024 * 1024;
+        const calcTabBytes = (t: TabFile) =>
+          (t.arrayBuffer?.byteLength || 0) + (t.textContent ? t.textContent.length * 2 : 0);
+
+        let totalHydratedBytes = updated.reduce((sum, t) => sum + calcTabBytes(t), 0);
+        if (totalHydratedBytes <= LRU_BUDGET_BYTES) return updated;
+
+        const protectedIds = new Set([activeTabId, isSplitView ? splitTabId : null].filter(Boolean));
+        const evictable = updated
+          .filter(t => t.fileRaw && t.isHydrated && !t.hasUnsavedChanges && !protectedIds.has(t.id) && calcTabBytes(t) > 0)
+          .sort((a, b) => {
+            const idxA = recentTabIdsRef.current.indexOf(a.id);
+            const idxB = recentTabIdsRef.current.indexOf(b.id);
+            const rankA = idxA === -1 ? Number.MAX_SAFE_INTEGER : idxA;
+            const rankB = idxB === -1 ? Number.MAX_SAFE_INTEGER : idxB;
+            return rankB - rankA; // Evict least-recently-used first
+          });
+
+        const toEvict = new Set<string>();
+        for (const candidate of evictable) {
+          if (totalHydratedBytes <= LRU_BUDGET_BYTES) break;
+          totalHydratedBytes -= calcTabBytes(candidate);
+          toEvict.add(candidate.id);
+        }
+
+        if (toEvict.size === 0) return updated;
+        return updated.map(t =>
+          toEvict.has(t.id)
+            ? { ...t, arrayBuffer: undefined, textContent: undefined, isHydrated: false, isPartialPreview: false }
+            : t
+        );
+      });
+    });
+  }, [activeTabId, splitTabId, isSplitView, tabs, getHydrationStrategy, evictBackgroundCaches, addToast]);
 
   // Open Remote File from URL
   const handleFileFromUrl = async (file: File, sourceUrl: string) => {
@@ -650,24 +975,184 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
     addToast('success', 'Scratchpad Created', `Created "${filename}" in workspace.`);
   };
 
-  // Handle drag & drop or input file list
-  const handleFilesSelected = async (files: FileList | File[]) => {
-    const newTabs: TabFile[] = [];
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      try {
-        const tab = await processFile(file);
-        newTabs.push(tab);
-      } catch (err: any) {
-        addToast('error', 'Error opening file', `Could not read "${file.name}": ${err.message}`);
+  // Parallel batched file ingestion (isolates per-file failures so valid files always open)
+  const ingestPendingItems = async (
+    items: { file?: File; handle?: FileSystemFileHandle; relativePath?: string; errorName?: string; errorMessage?: string }[]
+  ): Promise<TabFile[]> => {
+    if (items.length === 0) return [];
+    const showProgress = items.length > 10;
+    if (showProgress) {
+      const firstName = items[0]?.file?.name || items[0]?.errorName || 'files';
+      setParsingState({ active: true, total: items.length, completed: 0, currentName: firstName });
+    }
+
+    const makeErrorTab = (name: string, message: string, relativePath?: string, handle?: FileSystemFileHandle): TabFile => ({
+      id: `file-err-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      name: name || 'Unreadable File',
+      relativePath,
+      size: 0,
+      type: 'application/octet-stream',
+      lastModified: Date.now(),
+      extension: getFileExtension(name || ''),
+      category: detectFileCategory(name || ''),
+      fileHandle: handle,
+      isHydrated: true,
+      isLoadingContent: false,
+      loadError: message,
+      liveSyncActive: false,
+      syncStatus: 'error',
+      viewMode: 'preview',
+      zoomLevel: 100
+    });
+
+    const BATCH_SIZE = 25;
+    const created: TabFile[] = [];
+    let failedCount = 0;
+
+    for (let i = 0; i < items.length; i += BATCH_SIZE) {
+      const batch = items.slice(i, i + BATCH_SIZE);
+      const settled = await Promise.allSettled(
+        batch.map(async (item) => {
+          if (item.errorMessage || !item.file) {
+            failedCount++;
+            return makeErrorTab(
+              item.errorName || item.handle?.name || 'Unreadable File',
+              item.errorMessage || 'Could not access this file on disk.',
+              item.relativePath,
+              item.handle
+            );
+          }
+          try {
+            return await processFile(item.file, item.handle, undefined, item.relativePath);
+          } catch (err: any) {
+            failedCount++;
+            return makeErrorTab(
+              item.file.name || 'Unreadable File',
+              err?.message || 'Could not read this file.',
+              item.relativePath,
+              item.handle
+            );
+          }
+        })
+      );
+      for (const res of settled) {
+        if (res.status === 'fulfilled' && res.value) {
+          created.push(res.value);
+        }
+      }
+      if (showProgress) {
+        const completed = Math.min(items.length, i + batch.length);
+        const lastItem = batch[batch.length - 1];
+        const lastFile = lastItem?.file?.name || lastItem?.errorName || '';
+        setParsingState({ active: true, total: items.length, completed, currentName: lastFile });
       }
     }
 
-    if (newTabs.length > 0) {
-      setTabs(prev => [...prev, ...newTabs]);
-      setActiveTabId(newTabs[0].id);
-      addToast('success', 'File Opened', `Successfully loaded ${newTabs.length} file(s) locally.`);
+    if (showProgress) {
+      setParsingState({ active: false, total: 0, completed: 0, currentName: '' });
     }
+    if (failedCount > 0) {
+      addToast(
+        'warning',
+        `${failedCount} File${failedCount > 1 ? 's' : ''} Had Read Errors`,
+        `Opened ${created.length - failedCount} valid file(s); failed file(s) kept in error tabs.`
+      );
+    }
+    return created;
+  };
+
+  // Handle drag & drop or input file list
+  const handleFilesSelected = async (files: FileList | File[]) => {
+    const fileArray = Array.from(files || []).filter(Boolean);
+    if (fileArray.length === 0) return;
+
+    const newTabs = await ingestPendingItems(fileArray.map(file => ({ file })));
+
+    if (newTabs.length > 0) {
+      const firstHealthy = newTabs.find(t => !t.loadError) || newTabs[0];
+      setTabs(prev => [...prev, ...newTabs]);
+      setActiveTabId(firstHealthy.id);
+      const okCount = newTabs.filter(t => !t.loadError).length;
+      if (okCount > 0) {
+        addToast('success', 'Files Ready', `Indexed ${okCount} file(s) for direct disk reading.`);
+      }
+    }
+  };
+
+  // Recursive Directory Handle Collector (File System Access API, skips build/dependency folders, cap 500)
+  const collectFilesFromDirHandle = async (
+    dirHandle: any,
+    prefix = '',
+    limit = 500
+  ): Promise<{ file: File; handle: FileSystemFileHandle; relativePath: string }[]> => {
+    const collected: { file: File; handle: FileSystemFileHandle; relativePath: string }[] = [];
+    try {
+      for await (const entry of dirHandle.values()) {
+        if (collected.length >= limit) break;
+        const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.kind === 'file') {
+          try {
+            const file = await entry.getFile();
+            collected.push({ file, handle: entry, relativePath: rel });
+          } catch (_) {
+            // Skip unreadable/locked system entries without aborting directory scan
+          }
+        } else if (entry.kind === 'directory' && !entry.name.startsWith('.') && !SKIP_DIR_NAMES.has(entry.name)) {
+          const nested = await collectFilesFromDirHandle(entry, rel, limit - collected.length);
+          collected.push(...nested);
+        }
+      }
+    } catch (_) {}
+    return collected;
+  };
+
+  // Recursive WebkitEntry Collector (standard drag-and-drop directory fallback, cap 500)
+  const collectFilesFromEntry = async (
+    entry: any,
+    prefix = '',
+    limit = 500
+  ): Promise<{ file: File; relativePath: string }[]> => {
+    if (!entry || limit <= 0) return [];
+    if (entry.isFile) {
+      return new Promise(resolve => {
+        entry.file(
+          (file: File) => resolve([{ file, relativePath: prefix ? `${prefix}/${file.name}` : file.name }]),
+          () => resolve([])
+        );
+      });
+    }
+    if (entry.isDirectory) {
+      if (SKIP_DIR_NAMES.has(entry.name)) return [];
+      const reader = entry.createReader();
+      const results: { file: File; relativePath: string }[] = [];
+      const readAll = (): Promise<any[]> =>
+        new Promise(resolve => {
+          const all: any[] = [];
+          const step = () => {
+            reader.readEntries(
+              (batch: any[]) => {
+                if (!batch.length) resolve(all);
+                else {
+                  all.push(...batch);
+                  step();
+                }
+              },
+              () => resolve(all)
+            );
+          };
+          step();
+        });
+      const entries = await readAll();
+      for (const child of entries) {
+        if (results.length >= limit) break;
+        if (child.name?.startsWith('.') || SKIP_DIR_NAMES.has(child.name)) continue;
+        const childPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+        const sub = await collectFilesFromEntry(child, childPrefix, limit - results.length);
+        results.push(...sub);
+      }
+      return results;
+    }
+    return [];
   };
 
   // Global App-Level Drag and Drop Handlers
@@ -701,56 +1186,124 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
     dragCounter.current = 0;
     setIsDraggingOverApp(false);
 
-    const newTabs: TabFile[] = [];
-
-    // Modern browser File System Access API: extract file handles from items if available
-    if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
-      for (let i = 0; i < e.dataTransfer.items.length; i++) {
-        const item = e.dataTransfer.items[i];
-        if (item.kind === 'file') {
-          try {
-            if ('getAsFileSystemHandle' in item) {
-              const handle = await (item as any).getAsFileSystemHandle();
-              if (handle && handle.kind === 'file') {
-                const file = await handle.getFile();
-                const tab = await processFile(file, handle);
-                newTabs.push(tab);
-                continue;
-              }
-            }
-          } catch (_) {}
-
-          const file = item.getAsFile();
-          if (file) {
-            try {
-              const tab = await processFile(file);
-              newTabs.push(tab);
-            } catch (err: any) {
-              addToast('error', 'Error opening file', `Could not read "${file.name}": ${err.message}`);
-            }
-          }
-        }
-      }
-    } else if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      for (let i = 0; i < e.dataTransfer.files.length; i++) {
-        const file = e.dataTransfer.files[i];
+    // IMPORTANT: Chromium clears DataTransferItemList after the first `await`,
+    // so capture all File / Entry / Handle references synchronously BEFORE awaiting anything.
+    const fallbackFiles = Array.from(e.dataTransfer.files || []);
+    const capturedItems = Array.from(e.dataTransfer.items || [])
+      .filter(item => item.kind === 'file')
+      .map(item => {
+        const handlePromise: Promise<any> | null =
+          'getAsFileSystemHandle' in item
+            ? Promise.resolve((item as any).getAsFileSystemHandle()).catch(() => null)
+            : null;
+        let webkitEntry: any = null;
         try {
-          const tab = await processFile(file);
-          newTabs.push(tab);
-        } catch (err: any) {
-          addToast('error', 'Error opening file', `Could not read "${file.name}": ${err.message}`);
+          if ('webkitGetAsEntry' in item) {
+            webkitEntry = (item as any).webkitGetAsEntry();
+          }
+        } catch (_) {}
+        let syncFile: File | null = null;
+        try {
+          syncFile = item.getAsFile();
+        } catch (_) {}
+        return { handlePromise, webkitEntry, syncFile };
+      });
+
+    const pendingItems: {
+      file?: File;
+      handle?: FileSystemFileHandle;
+      relativePath?: string;
+      errorName?: string;
+      errorMessage?: string;
+    }[] = [];
+
+    if (capturedItems.length > 0) {
+      const resolvedGroups = await Promise.allSettled(
+        capturedItems.map(async ({ handlePromise, webkitEntry, syncFile }) => {
+          const group: typeof pendingItems = [];
+          let handled = false;
+
+          if (handlePromise) {
+            try {
+              const handle = await handlePromise;
+              if (handle?.kind === 'file') {
+                try {
+                  const file = await handle.getFile();
+                  group.push({ file, handle, relativePath: file.name });
+                  handled = true;
+                } catch (fileErr: any) {
+                  if (syncFile) {
+                    group.push({ file: syncFile, relativePath: syncFile.name });
+                  } else {
+                    group.push({
+                      handle,
+                      errorName: handle.name,
+                      errorMessage: fileErr?.message || 'Could not read dropped file from disk.'
+                    });
+                  }
+                  handled = true;
+                }
+              } else if (handle?.kind === 'directory') {
+                const dirFiles = await collectFilesFromDirHandle(handle, handle.name);
+                group.push(...dirFiles);
+                handled = true;
+              }
+            } catch (_) {}
+          }
+
+          if (!handled && webkitEntry) {
+            try {
+              const entryFiles = await collectFilesFromEntry(webkitEntry);
+              if (entryFiles.length > 0) {
+                group.push(...entryFiles);
+                handled = true;
+              }
+            } catch (_) {}
+          }
+
+          if (!handled && syncFile) {
+            group.push({ file: syncFile });
+          }
+
+          return group;
+        })
+      );
+
+      for (const res of resolvedGroups) {
+        if (res.status === 'fulfilled' && res.value.length > 0) {
+          pendingItems.push(...res.value);
         }
       }
     }
 
+    if (pendingItems.length === 0 && fallbackFiles.length > 0) {
+      for (const file of fallbackFiles) {
+        pendingItems.push({ file });
+      }
+    }
+
+    if (pendingItems.length === 0) return;
+
+    if (pendingItems.length >= 500) {
+      addToast(
+        'info',
+        'Folder File Cap (500)',
+        'Indexed the first 500 readable files (automatically skipping node_modules, .git, and build folders).'
+      );
+    }
+
+    const newTabs = await ingestPendingItems(pendingItems);
+
     if (newTabs.length > 0) {
+      const firstHealthy = newTabs.find(t => !t.loadError) || newTabs[0];
       setTabs(prev => [...prev, ...newTabs]);
-      setActiveTabId(newTabs[0].id);
-      const withLiveSync = newTabs.filter(t => t.liveSyncActive).length;
+      setActiveTabId(firstHealthy.id);
+      const okTabs = newTabs.filter(t => !t.loadError);
+      const withLiveSync = okTabs.filter(t => t.liveSyncActive).length;
       if (withLiveSync > 0) {
-        addToast('success', 'Live Sync Active', `Opened ${newTabs.length} file(s) with ${withLiveSync} in live real-time sync.`);
-      } else {
-        addToast('success', 'Files Opened', `Successfully loaded ${newTabs.length} file(s).`);
+        addToast('success', 'Files & Live Sync Ready', `Opened ${okTabs.length} file(s) (${withLiveSync} live-linked).`);
+      } else if (okTabs.length > 0) {
+        addToast('success', 'Files Opened', `Indexed ${okTabs.length} file(s) locally.`);
       }
     }
   };
@@ -758,34 +1311,94 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
   // Open Native File Picker with File System Access API
   const handleOpenFilePicker = async () => {
     if ('showOpenFilePicker' in window) {
+      let handles: FileSystemFileHandle[] = [];
       try {
-        const handles = await (window as any).showOpenFilePicker({
+        handles = await (window as any).showOpenFilePicker({
           multiple: true
         });
-
-        const newTabs: TabFile[] = [];
-        for (const handle of handles) {
-          const file = await handle.getFile();
-          const tab = await processFile(file, handle);
-          newTabs.push(tab);
-        }
-
-        if (newTabs.length > 0) {
-          setTabs(prev => [...prev, ...newTabs]);
-          setActiveTabId(newTabs[0].id);
-          addToast('success', 'Live Sync Active', `Opened ${newTabs.length} local file(s) with live update monitoring.`);
-        }
       } catch (err: any) {
-        if (err.name === 'AbortError') {
-          addToast('info', 'Live Sync', 'File picker was cancelled.');
-        } else {
-          // SecurityError / NotAllowedError when inside iframe -> fallback to file input
-          triggerFallbackFileInput();
+        if (err?.name === 'AbortError') {
+          return;
+        }
+        triggerFallbackFileInput();
+        return;
+      }
+
+      if (!handles || handles.length === 0) return;
+
+      // Resolve each handle independently so one unreadable file never blocks the rest
+      const settled = await Promise.allSettled(
+        handles.map(async (handle: FileSystemFileHandle) => {
+          const file = await handle.getFile();
+          return { file, handle };
+        })
+      );
+
+      const pending = settled.map((res, idx) => {
+        if (res.status === 'fulfilled') {
+          return res.value;
+        }
+        const badHandle = handles[idx];
+        return {
+          handle: badHandle,
+          errorName: badHandle?.name || `File #${idx + 1}`,
+          errorMessage: res.reason?.message || 'Browser could not read this file handle from disk.'
+        };
+      });
+
+      const newTabs = await ingestPendingItems(pending);
+
+      if (newTabs.length > 0) {
+        const firstHealthy = newTabs.find(t => !t.loadError) || newTabs[0];
+        setTabs(prev => [...prev, ...newTabs]);
+        setActiveTabId(firstHealthy.id);
+        const okCount = newTabs.filter(t => !t.loadError).length;
+        if (okCount > 0) {
+          addToast('success', 'Live Sync Active', `Opened ${okCount} local file(s) with direct disk reading.`);
         }
       }
     } else {
       triggerFallbackFileInput();
     }
+  };
+
+  // Open Local Folder Picker (showDirectoryPicker + webkitdirectory fallback)
+  const handleOpenFolderPicker = async () => {
+    if ('showDirectoryPicker' in window) {
+      try {
+        const dirHandle = await (window as any).showDirectoryPicker();
+        const dirFiles = await collectFilesFromDirHandle(dirHandle, dirHandle.name);
+        if (dirFiles.length === 0) {
+          addToast('info', 'Empty Folder', 'No readable files found inside the selected directory.');
+          return;
+        }
+        const newTabs = await ingestPendingItems(dirFiles);
+        if (newTabs.length > 0) {
+          const firstHealthy = newTabs.find(t => !t.loadError) || newTabs[0];
+          setTabs(prev => [...prev, ...newTabs]);
+          setActiveTabId(firstHealthy.id);
+          const okCount = newTabs.filter(t => !t.loadError).length;
+          if (okCount > 0) {
+            addToast('success', 'Folder Opened', `Indexed ${okCount} file(s) from "${dirHandle.name}".`);
+          }
+        }
+        return;
+      } catch (err: any) {
+        setParsingState({ active: false, total: 0, completed: 0, currentName: '' });
+        if (err.name === 'AbortError') return;
+      }
+    }
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    (input as any).webkitdirectory = true;
+    input.multiple = true;
+    input.onchange = (e: any) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleFilesSelected(Array.from(e.target.files));
+      }
+    };
+    input.click();
   };
 
   const triggerFallbackFileInput = () => {
@@ -794,11 +1407,27 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
     input.multiple = true;
     input.onchange = (e: any) => {
       if (e.target.files) {
-        handleFilesSelected(e.target.files);
+        handleFilesSelected(Array.from(e.target.files));
       }
     };
     input.click();
   };
+
+  const handleOpenInSplitPane = useCallback((id: string) => {
+    setSplitTabId(id);
+    setIsSplitView(true);
+  }, []);
+
+  const handleToggleSplitView = useCallback(() => {
+    setIsSplitView(prev => {
+      const next = !prev;
+      if (next && !splitTabId && tabs.length > 0) {
+        const alt = tabs.find(t => t.id !== activeTabId) || tabs[0];
+        if (alt) setSplitTabId(alt.id);
+      }
+      return next;
+    });
+  }, [splitTabId, tabs, activeTabId]);
 
   // Tab management actions
   const handleCloseTab = (id: string, e?: React.MouseEvent) => {
@@ -967,6 +1596,13 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
       a.href = target.objectUrl;
       a.download = target.name;
       a.click();
+    } else if (target.fileRaw) {
+      const url = URL.createObjectURL(target.fileRaw);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = target.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } else if (target.textContent) {
       const blob = new Blob([target.textContent], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -997,7 +1633,17 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
 
   const handleSetTabReader = (id: string, reader: FileCategory) => {
     setTabs(prev =>
-      prev.map(t => (t.id === id ? { ...t, activeReader: reader, viewMode: reader === 'hex' ? 'hex' : 'preview' } : t))
+      prev.map(t =>
+        t.id === id
+          ? {
+              ...t,
+              activeReader: reader,
+              viewMode: reader === 'hex' ? 'hex' : 'preview',
+              isHydrated: t.fileRaw && reader !== 'hex' ? false : t.isHydrated,
+              loadError: undefined
+            }
+          : t
+      )
     );
     addToast('info', 'Reader Mode Changed', `Switched reader mode for active file.`);
   };
@@ -1099,19 +1745,49 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
 
   const handleReloadTabFromDisk = async (id: string) => {
     const tab = tabs.find(t => t.id === id);
-    if (!tab || !tab.fileHandle) {
-      addToast('info', 'Live Sync', 'File is not linked to a local disk handle.');
+    if (!tab || (!tab.fileHandle && !tab.fileRaw)) {
+      addToast('info', 'Direct Disk Read', 'This tab is in-memory only and not linked to a local file on disk.');
       return;
     }
 
     try {
-      const file = await tab.fileHandle.getFile();
+      const file = (await getFreshDiskFile(tab)) || tab.fileRaw;
+      if (!file) return;
+
+      const strategy = getHydrationStrategy(tab.activeReader || tab.category, tab.extension, file.type, file.size);
       let textContent: string | undefined;
-      const isTextCategory = ['code', 'markdown', 'text', 'json', 'log', 'subtitle', 'geojson', 'database', 'http', 'certificate', 'html'].includes(tab.category) || file.type.startsWith('text/');
-      if (isTextCategory) {
-        textContent = await file.text();
+      let arrayBuffer: ArrayBuffer | undefined;
+      let isPartialPreview = false;
+      let diskStreamOffset = tab.diskStreamOffset || 0;
+      let diskStreamEndOffset = tab.diskStreamEndOffset;
+      const winBytes = tab.diskStreamWindowBytes || 2 * 1024 * 1024;
+
+      if (strategy === 'text') {
+        if (file.size <= 2 * 1024 * 1024 || (tab.bypassSizeLimit && file.size <= 500 * 1024 * 1024)) {
+          const win = await readDiskTextWindow(file, 0, file.size);
+          textContent = win.text;
+          diskStreamOffset = 0;
+          diskStreamEndOffset = win.endOffset;
+        } else {
+          const safeStart = Math.min(diskStreamOffset, Math.max(0, file.size - 1));
+          const win = await readDiskTextWindow(file, safeStart, winBytes, {
+            alignLines: safeStart > 0,
+            prependFirstLineHeader: ['csv', 'tsv'].includes(tab.extension.toLowerCase())
+          });
+          textContent = win.text;
+          diskStreamOffset = win.startOffset;
+          diskStreamEndOffset = win.endOffset;
+          isPartialPreview = win.isPartial;
+        }
+      } else if (strategy === 'binary' && (file.size <= 250 * 1024 * 1024 || (tab.bypassSizeLimit && file.size < 1.9 * 1024 * 1024 * 1024))) {
+        arrayBuffer = await file.arrayBuffer();
       }
-      const arrayBuffer = await file.arrayBuffer();
+
+      if (tab.objectUrl && !tab.objectUrl.startsWith('data:')) {
+        try {
+          URL.revokeObjectURL(tab.objectUrl);
+        } catch (_) {}
+      }
       const objectUrl = URL.createObjectURL(file);
 
       setTabs(prev =>
@@ -1119,9 +1795,16 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
           t.id === id
             ? {
                 ...t,
-                textContent: textContent !== undefined ? textContent : t.textContent,
-                arrayBuffer,
+                fileRaw: file,
+                textContent: textContent !== undefined ? textContent : undefined,
+                arrayBuffer: arrayBuffer !== undefined ? arrayBuffer : undefined,
                 objectUrl,
+                isHydrated: true,
+                isPartialPreview,
+                diskStreamOffset,
+                diskStreamEndOffset,
+                diskStreamWindowBytes: winBytes,
+                loadError: undefined,
                 lastModified: file.lastModified,
                 size: file.size,
                 lastSyncedAt: Date.now(),
@@ -1132,13 +1815,421 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
             : t
         )
       );
-      addToast('success', 'Reloaded from Disk', `"${tab.name}" refreshed with latest disk state.`);
+      addToast('success', 'Refreshed from Disk', `"${tab.name}" re-read directly from disk.`);
     } catch (err: any) {
       addToast('error', 'Reload Failed', `Could not read "${tab.name}" from disk: ${err.message}`);
     }
   };
 
+  const handleDiskStreamSeek = useCallback(async (tabId: string, requestedOffset: number, requestedWindowBytes?: number) => {
+    const tab = tabs.find(t => t.id === tabId);
+    if (!tab || (!tab.fileRaw && !tab.fileHandle)) return;
+
+    try {
+      const file = (await getFreshDiskFile(tab)) || tab.fileRaw;
+      if (!file) return;
+
+      const winBytes = requestedWindowBytes || tab.diskStreamWindowBytes || 2 * 1024 * 1024;
+      const win = await readDiskTextWindow(file, requestedOffset, winBytes, {
+        alignLines: requestedOffset > 0,
+        prependFirstLineHeader: ['csv', 'tsv'].includes(tab.extension.toLowerCase())
+      });
+
+      setTabs(prev =>
+        prev.map(t =>
+          t.id === tabId
+            ? {
+                ...t,
+                fileRaw: file,
+                size: file.size,
+                lastModified: file.lastModified,
+                textContent: win.text,
+                isHydrated: true,
+                isPartialPreview: win.isPartial,
+                bypassSizeLimit: false,
+                diskStreamOffset: win.startOffset,
+                diskStreamEndOffset: win.endOffset,
+                diskStreamWindowBytes: winBytes,
+                loadError: undefined
+              }
+            : t
+        )
+      );
+    } catch (err: any) {
+      addToast('error', 'Disk Seek Failed', err?.message || 'Could not read that byte range from disk.');
+    }
+  }, [tabs, addToast]);
+
   const liveSyncCount = tabs.filter(t => t.liveSyncActive).length;
+  const splitTab = isSplitView ? tabs.find(t => t.id === splitTabId) || null : null;
+
+  const handleRetryTabHydration = (tabId: string) => {
+    evictBackgroundCaches([tabId]);
+    setTabs(prev =>
+      prev.map(t => (t.id === tabId ? { ...t, isHydrated: false, loadError: undefined } : t))
+    );
+  };
+
+  const handleForceBypassSizeLimit = (tabId: string) => {
+    const target = tabs.find(t => t.id === tabId);
+    evictBackgroundCaches([tabId]);
+    if (target) {
+      addToast(
+        'info',
+        'Bypassing Size Limit',
+        `Clearing background cache and loading full "${target.name}" (${formatFileSize(target.size)})...`
+      );
+    }
+    setTabs(prev =>
+      prev.map(t =>
+        t.id === tabId
+          ? { ...t, bypassSizeLimit: true, isHydrated: false, isPartialPreview: false, loadError: undefined }
+          : t
+      )
+    );
+  };
+
+  const renderTabViewer = (tab: TabFile) => {
+    if (tab.viewMode === 'hex') {
+      return (
+        <HexViewer
+          arrayBuffer={tab.arrayBuffer}
+          textContent={tab.textContent}
+          fileRaw={tab.fileRaw}
+          filename={tab.name}
+        />
+      );
+    }
+
+    if (tab.isLoadingContent) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-background">
+          <Loader2 className="w-5 h-5 text-primary animate-spin mb-2.5" />
+          <p className="text-xs font-medium text-foreground">
+            Loading {tab.name}
+          </p>
+          <p className="text-[11px] font-mono text-muted-foreground tabular-nums mt-0.5">
+            {formatFileSize(tab.size)} · Reading local bytes into workspace
+          </p>
+        </div>
+      );
+    }
+
+    if (tab.loadError) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 bg-background text-foreground overflow-auto">
+          <div className="studio-surface max-w-md w-full rounded-lg border border-border bg-card p-6 space-y-4 text-left">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h3 className="font-display text-sm font-semibold text-foreground text-balance">
+                  Cannot Buffer Entire File in Memory
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed break-words">
+                  {tab.name} · {formatFileSize(tab.size)}
+                </p>
+              </div>
+            </div>
+
+            <div className="py-2.5 border-y border-border text-xs text-muted-foreground leading-relaxed break-words">
+              {tab.loadError}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={() => handleToggleHexViewTab(tab.id)} className="gap-1.5 text-xs">
+                <Binary className="w-3.5 h-3.5" />
+                <span>Stream in Hex</span>
+              </Button>
+              {tab.fileRaw && (
+                <Button variant="outline" size="sm" onClick={() => handleSetTabReader(tab.id, 'text')} className="gap-1.5 text-xs">
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Stream as Text</span>
+                </Button>
+              )}
+              {tab.fileRaw && !tab.bypassSizeLimit && tab.size < 1.9 * 1024 * 1024 * 1024 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleForceBypassSizeLimit(tab.id)}
+                  className="gap-1.5 text-xs border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
+                >
+                  <span>Bypass Limit ({formatFileSize(tab.size)})</span>
+                </Button>
+              )}
+              <Button variant="outline" size="sm" onClick={() => handleRetryTabHydration(tab.id)} className="gap-1.5 text-xs">
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Free RAM &amp; Retry</span>
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => handleDownloadTabFile(tab.id)} className="gap-1.5 text-xs">
+                <Download className="w-3.5 h-3.5" />
+                <span>Download</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const currentCategory = tab.activeReader || tab.category;
+
+    return (
+      <ViewerErrorBoundary
+        key={`${tab.id}-${currentCategory}-${tab.viewMode}`}
+        filename={tab.name}
+        fileSize={tab.size}
+        hasFileRaw={!!tab.fileRaw}
+        onRetry={() => handleRetryTabHydration(tab.id)}
+        onFreeMemory={() => evictBackgroundCaches([tab.id])}
+        onInspectHex={() => handleToggleHexViewTab(tab.id)}
+        onOpenAsText={() => handleSetTabReader(tab.id, 'text')}
+        onDownload={() => handleDownloadTabFile(tab.id)}
+      >
+        {renderCategoryContent(tab, currentCategory)}
+      </ViewerErrorBoundary>
+    );
+  };
+
+  const renderCategoryContent = (tab: TabFile, currentCategory: FileCategory) => {
+    if (currentCategory === 'pdf') {
+      return (
+        <PdfViewer
+          objectUrl={tab.objectUrl}
+          arrayBuffer={tab.arrayBuffer}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'docx') {
+      return (
+        <DocxViewer
+          arrayBuffer={tab.arrayBuffer}
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'excel') {
+      return (
+        <ExcelViewer
+          arrayBuffer={tab.arrayBuffer}
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'pptx') {
+      return (
+        <PptxViewer
+          arrayBuffer={tab.arrayBuffer}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'html') {
+      return (
+        <HtmlPreviewViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+          onSwitchToCode={() => handleSetTabReader(tab.id, 'code')}
+        />
+      );
+    }
+    if (currentCategory === 'code') {
+      return (
+        <CodeViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+          fileHandle={tab.fileHandle}
+          liveSyncActive={tab.liveSyncActive}
+          syncStatus={tab.syncStatus}
+          lastSyncedAt={tab.lastSyncedAt}
+          hasUnsavedChanges={tab.hasUnsavedChanges}
+          onContentChange={(newContent) => handleTabContentChange(tab.id, newContent)}
+          onSaveToDisk={(content) => handleSaveTabToDisk(tab.id, content)}
+          onReloadFromDisk={() => handleReloadTabFromDisk(tab.id)}
+          onToggleLiveSync={() => handleToggleLiveSyncTab(tab.id)}
+          onSwitchToLivePreview={() => handleSetTabReader(tab.id, 'html')}
+          onSwitchToDatabase={() => handleSetTabReader(tab.id, 'database')}
+          onOpenRunnersGuide={() => setIsRunnersGuideOpen(true)}
+          onOpenNpmTester={() => setIsNpmTesterOpen(true)}
+        />
+      );
+    }
+    if (currentCategory === 'markdown') {
+      return (
+        <MarkdownViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'database') {
+      return (
+        <DatabaseViewer
+          arrayBuffer={tab.arrayBuffer}
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'image') {
+      return (
+        <ImageViewer
+          objectUrl={tab.objectUrl}
+          dataUrl={tab.dataUrl}
+          arrayBuffer={tab.arrayBuffer}
+          textContent={tab.textContent}
+          filename={tab.name}
+          size={tab.size}
+          allMediaTabs={mediaTabs}
+          currentMediaIndex={currentMediaIndex}
+          onNavigateMedia={handleNavigateMedia}
+          onOpenGalleryMode={() => setIsGalleryLightboxOpen(true)}
+        />
+      );
+    }
+    if (currentCategory === 'video' || currentCategory === 'audio') {
+      return (
+        <MediaViewer
+          objectUrl={tab.objectUrl}
+          dataUrl={tab.dataUrl}
+          arrayBuffer={tab.arrayBuffer}
+          fileRaw={tab.fileRaw}
+          filename={tab.name}
+          isAudio={currentCategory === 'audio'}
+          allMediaTabs={mediaTabs}
+          currentMediaIndex={currentMediaIndex}
+          onNavigateMedia={handleNavigateMedia}
+          onOpenGalleryMode={() => setIsGalleryLightboxOpen(true)}
+        />
+      );
+    }
+    if (currentCategory === 'archive') {
+      return (
+        <ZipViewer
+          arrayBuffer={tab.arrayBuffer}
+          fileRaw={tab.fileRaw}
+          filename={tab.name}
+          onOpenFileInNewTab={handleOpenExtractedFileInNewTab}
+        />
+      );
+    }
+    if (currentCategory === 'json') {
+      return (
+        <JsonXmlViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'text') {
+      return (
+        <TextViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'log') {
+      return (
+        <LogViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'subtitle') {
+      return (
+        <SubtitleViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'geojson') {
+      return (
+        <GeoJsonViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'http') {
+      return (
+        <HttpRestViewer
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'binary') {
+      return (
+        <BinaryInspectorViewer
+          arrayBuffer={tab.arrayBuffer}
+          fileRaw={tab.fileRaw}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'font') {
+      return (
+        <FontViewer
+          arrayBuffer={tab.arrayBuffer}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'certificate') {
+      return (
+        <CertificateViewer
+          textContent={tab.textContent}
+          arrayBuffer={tab.arrayBuffer}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'ebook') {
+      return (
+        <EbookViewer
+          arrayBuffer={tab.arrayBuffer}
+          textContent={tab.textContent}
+          filename={tab.name}
+        />
+      );
+    }
+    if (currentCategory === 'hex') {
+      return (
+        <UnsupportedFallback
+          tab={tab}
+          onInspectHex={() => handleToggleHexViewTab(tab.id)}
+          onOpenAsText={() => {
+            if (tab.fileRaw && !tab.arrayBuffer && tab.textContent === undefined) {
+              handleSetTabReader(tab.id, 'text');
+              return;
+            }
+            const decoded =
+              tab.textContent !== undefined
+                ? tab.textContent
+                : tab.arrayBuffer
+                ? new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(tab.arrayBuffer))
+                : '';
+            setTabs(prev =>
+              prev.map(t => (t.id === tab.id ? { ...t, textContent: decoded, activeReader: 'text', viewMode: 'preview' } : t))
+            );
+          }}
+          onDownload={() => handleDownloadTabFile(tab.id)}
+        />
+      );
+    }
+    return (
+      <TextViewer
+        textContent={tab.textContent}
+        filename={tab.name}
+      />
+    );
+  };
 
   return (
     <div
@@ -1146,24 +2237,44 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
       onDragOver={handleAppDragOver}
       onDragLeave={handleAppDragLeave}
       onDrop={handleAppDrop}
-      className="flex flex-col h-screen w-screen bg-background text-foreground overflow-hidden font-sans transition-colors duration-200 relative"
+      className="flex flex-col h-[100dvh] w-full bg-background text-foreground overflow-hidden font-sans transition-colors duration-150 relative"
     >
-      {/* App-Level Fullscreen Drag & Drop Overlay */}
+      {/* Crisp Full-Viewport Drag & Drop Overlay */}
       {isDraggingOverApp && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex flex-col items-center justify-center p-6 border-4 border-dashed border-primary animate-in fade-in duration-150 pointer-events-none">
-          <div className="bg-card border border-primary/40 p-8 rounded-3xl shadow-2xl flex flex-col items-center text-center max-w-md space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center animate-bounce">
-              <Upload className="w-8 h-8" />
+        <div className="fixed inset-0 z-50 bg-background/85 flex flex-col items-center justify-center p-6 pointer-events-none">
+          <div className="studio-surface bg-card border border-primary p-7 rounded-lg shadow-[0_18px_48px_rgba(0,0,0,0.22)] flex flex-col items-center text-center max-w-sm space-y-3">
+            <div className="w-10 h-10 rounded-md border border-primary/30 bg-accent text-primary flex items-center justify-center">
+              <Upload className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-xl font-semibold text-foreground">Drop files to open in OmniView</h3>
-              <p className="text-xs text-muted-foreground">
-                Release anywhere to open in dedicated tabs with 100% offline privacy.
+              <h3 className="font-display text-base font-semibold text-foreground text-balance">
+                Drop files or folders to open
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Release anywhere to stream directly from disk with zero server uploads.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-[11px] font-mono text-primary bg-secondary px-3 py-1.5 rounded-lg border border-border">
-              <span>MP4, MKV, Code, ENV, YAML, Logs, PDF & 50+ formats</span>
-            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Large-File / Folder Parsing Progress Indicator */}
+      {parsingState.active && (
+        <div className="fixed bottom-9 right-4 z-50 w-72 rounded-lg border border-border bg-popover p-3 shadow-[0_10px_28px_rgba(0,0,0,0.2)] space-y-2">
+          <div className="flex items-center justify-between text-xs gap-2">
+            <span className="flex items-center gap-1.5 font-medium text-foreground truncate">
+              <Loader2 className="w-3.5 h-3.5 text-primary animate-spin shrink-0" />
+              <span className="truncate">Loading {parsingState.currentName}</span>
+            </span>
+            <span className="font-mono text-[11px] text-muted-foreground tabular-nums shrink-0">
+              {parsingState.completed + 1}/{parsingState.total}
+            </span>
+          </div>
+          <div className="h-1 w-full rounded-[2px] bg-muted overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all duration-150"
+              style={{ width: `${Math.round(((parsingState.completed + 1) / Math.max(1, parsingState.total)) * 100)}%` }}
+            />
           </div>
         </div>
       )}
@@ -1173,6 +2284,7 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         theme={theme}
         onToggleTheme={toggleTheme}
         onOpenFilePicker={handleOpenFilePicker}
+        onOpenFolderPicker={handleOpenFolderPicker}
         onLoadSampleFiles={handleLoadSampleFiles}
         onOpenChangelog={() => setIsChangelogOpen(true)}
         onOpenHexForCurrentTab={handleToggleHexView}
@@ -1185,6 +2297,11 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         isSidebarOpen={isSidebarOpen}
+        isMetadataOpen={isMetadataOpen}
+        onToggleMetadata={() => setIsMetadataOpen(prev => !prev)}
+        isSplitView={isSplitView}
+        onToggleSplitView={handleToggleSplitView}
+        canSplitView={tabs.length > 1}
         onNewScratchpad={handleNewScratchpad}
         liveSyncCount={liveSyncCount}
         isSyncing={isSyncing}
@@ -1194,18 +2311,30 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         onRenameCurrentFile={handleRenameCurrentTab}
       />
 
-      {/* Workspace Body: Sidebar + Center Content */}
+      {/* Workspace Body: Sidebar + Center Panes + Optional Metadata Inspector */}
       <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden relative">
-        {/* Workspace Explorer Sidebar */}
         <Sidebar
           isOpen={isSidebarOpen}
           onToggleOpen={() => setIsSidebarOpen(prev => !prev)}
           tabs={tabs}
           activeTabId={activeTabId}
+          splitTabId={isSplitView ? splitTabId : null}
           onSelectTab={setActiveTabId}
-          onCloseTab={handleCloseTab}
-          onCloseAllTabs={handleCloseAllTabs}
+          onOpenInSplitPane={handleOpenInSplitPane}
+          onCloseTab={(id) => {
+            if (splitTabId === id) {
+              setSplitTabId(null);
+              setIsSplitView(false);
+            }
+            handleCloseTab(id);
+          }}
+          onCloseAllTabs={() => {
+            setSplitTabId(null);
+            setIsSplitView(false);
+            handleCloseAllTabs();
+          }}
           onOpenFilePicker={handleOpenFilePicker}
+          onOpenFolderPicker={handleOpenFolderPicker}
           onLoadSampleFiles={handleLoadSampleFiles}
           onOpenUrlModal={() => setIsUrlModalOpen(true)}
           onOpenPasteModal={() => handleOpenPasteModal()}
@@ -1213,33 +2342,66 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
           onDownloadTabFile={handleDownloadTabFile}
         />
 
-        {/* Center Workspace Stage */}
+        {/* Center Workbench Stage */}
         <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
-          {/* Tab Bar */}
           {tabs.length > 0 && (
-            <TabBar
+            <DocumentBar
               tabs={tabs}
+              activeTab={activeTab}
               activeTabId={activeTabId}
+              splitTabId={isSplitView ? splitTabId : null}
               onSelectTab={setActiveTabId}
-              onCloseTab={handleCloseTab}
+              onOpenInSplitPane={handleOpenInSplitPane}
+              onCloseTab={(id, e) => {
+                if (splitTabId === id) {
+                  setSplitTabId(null);
+                  setIsSplitView(false);
+                }
+                handleCloseTab(id, e);
+              }}
               onCloseOtherTabs={handleCloseOtherTabs}
               onCloseTabsToRight={handleCloseTabsToRight}
-              onCloseAllTabs={handleCloseAllTabs}
+              onCloseAllTabs={() => {
+                setSplitTabId(null);
+                setIsSplitView(false);
+                handleCloseAllTabs();
+              }}
               onDuplicateTab={handleDuplicateTab}
               onToggleLiveSyncTab={handleToggleLiveSyncTab}
               onToggleHexViewTab={handleToggleHexViewTab}
               onDownloadTabFile={handleDownloadTabFile}
               onOpenLiveSyncDashboard={() => setIsLiveSyncDashboardOpen(true)}
               onNewTab={handleOpenFilePicker}
+              onSelectReader={(reader) => activeTab && handleSetTabReader(activeTab.id, reader)}
+              onDownloadActiveFile={() => activeTab && handleDownloadTabFile(activeTab.id)}
+              onCopyContent={() => {
+                if (activeTab?.textContent) {
+                  navigator.clipboard.writeText(activeTab.textContent).catch(() => {});
+                  addToast('success', 'Content Copied', `Copied text from "${activeTab.name}".`);
+                }
+              }}
+              onPrint={() => window.print()}
+              isMetadataOpen={isMetadataOpen}
+              onToggleMetadata={() => setIsMetadataOpen(prev => !prev)}
+              isSplitView={isSplitView}
+              onToggleSplitView={handleToggleSplitView}
+              zoomLevel={zoomLevel}
+              onZoomIn={() => setZoomLevel(prev => Math.min(200, prev + 10))}
+              onZoomOut={() => setZoomLevel(prev => Math.max(50, prev - 10))}
+              onResetZoom={() => setZoomLevel(100)}
+              onSetZoom={setZoomLevel}
+              onOpenGalleryMode={() => setIsGalleryLightboxOpen(true)}
+              mediaCount={mediaTabs.length}
             />
           )}
 
-          {/* Main Viewer Stage */}
+          {/* Main Viewer Stage (Single or Split-Pane Side-by-Side) */}
           <main className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
             {tabs.length === 0 || !activeTab ? (
               <DropZone
                 onFilesSelected={handleFilesSelected}
                 onOpenFilePicker={handleOpenFilePicker}
+                onOpenFolderPicker={handleOpenFolderPicker}
                 onLoadSamples={handleLoadSampleFiles}
                 onOpenSupportedFormats={() => setIsSupportedFormatsModalOpen(true)}
                 onOpenUrlModal={() => setIsUrlModalOpen(true)}
@@ -1250,264 +2412,86 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
               />
             ) : (
               <div className="w-full flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
-                {/* Google Docs & Sheets Action Toolbar */}
-                <WorkspaceToolbar
-                  activeTab={activeTab}
-                  onSelectReader={(reader) => handleSetTabReader(activeTab.id, reader)}
-                  onToggleHexView={() => handleToggleHexViewTab(activeTab.id)}
-                  onDownloadFile={() => handleDownloadTabFile(activeTab.id)}
-                  onCopyContent={() => {
-                    if (activeTab.textContent) {
-                      navigator.clipboard.writeText(activeTab.textContent).catch(() => {});
-                      addToast('success', 'Content Copied', `Copied text from "${activeTab.name}".`);
-                    }
-                  }}
-                  onPrint={() => window.print()}
-                  zoomLevel={zoomLevel}
-                  onZoomIn={() => setZoomLevel(prev => Math.min(200, prev + 10))}
-                  onZoomOut={() => setZoomLevel(prev => Math.max(50, prev - 10))}
-                  onResetZoom={() => setZoomLevel(100)}
-                  onSetZoom={setZoomLevel}
-                  onOpenGalleryMode={() => setIsGalleryLightboxOpen(true)}
-                  mediaCount={mediaTabs.length}
-                />
+                <div className={`flex-1 flex min-h-0 min-w-0 overflow-hidden ${isSplitView ? 'flex-col lg:flex-row' : 'flex-col'}`}>
+                  {/* Primary Pane */}
+                  <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
+                    {activeTab.fileRaw && activeTab.isPartialPreview && activeTab.viewMode !== 'hex' && (
+                      <DiskStreamBar
+                        tab={activeTab}
+                        onSeekOffset={handleDiskStreamSeek}
+                        onRefreshFromDisk={handleReloadTabFromDisk}
+                        onToggleHexView={handleToggleHexViewTab}
+                        onLoadFullFile={handleForceBypassSizeLimit}
+                        onNotify={(type, title, msg) => addToast(type, title, msg)}
+                      />
+                    )}
+                    {renderTabViewer(activeTab)}
+                  </div>
 
-                {/* Viewer Render Stage */}
-                {activeTab.viewMode === 'hex' ? (
-                  <HexViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                ) : (
-                  (() => {
-                    const currentCategory = activeTab.activeReader || activeTab.category;
+                  {/* Secondary Split Pane */}
+                  {isSplitView && (
+                    <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden border-t lg:border-t-0 lg:border-l border-border relative bg-background">
+                      <div className="min-h-9 px-2.5 bg-background border-b border-border/60 flex items-center justify-between gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Columns2 className="w-3 h-3 text-primary shrink-0" />
+                          <select
+                            aria-label="Select file for split pane"
+                            value={splitTab?.id || ''}
+                            onChange={e => setSplitTabId(e.target.value || null)}
+                            className="bg-transparent text-xs font-medium text-foreground focus:outline-none truncate max-w-[220px] cursor-pointer"
+                          >
+                            {tabs.map(t => (
+                              <option key={t.id} value={t.id} className="bg-popover text-popover-foreground">
+                                {t.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsSplitView(false)}
+                          className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                          title="Close Split Pane (⌘\)"
+                          aria-label="Close Split Pane"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden">
+                        {splitTab ? (
+                          <>
+                            {splitTab.fileRaw && splitTab.isPartialPreview && splitTab.viewMode !== 'hex' && (
+                              <DiskStreamBar
+                                tab={splitTab}
+                                onSeekOffset={handleDiskStreamSeek}
+                                onRefreshFromDisk={handleReloadTabFromDisk}
+                                onToggleHexView={handleToggleHexViewTab}
+                                onLoadFullFile={handleForceBypassSizeLimit}
+                                onNotify={(type, title, msg) => addToast(type, title, msg)}
+                              />
+                            )}
+                            {renderTabViewer(splitTab)}
+                          </>
+                        ) : (
+                          <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground p-6">
+                            Choose another open file from the dropdown above to compare side by side.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
 
-              if (currentCategory === 'pdf') {
-                return (
-                  <PdfViewer
-                    objectUrl={activeTab.objectUrl}
-                    arrayBuffer={activeTab.arrayBuffer}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'docx') {
-                return (
-                  <DocxViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'excel') {
-                return (
-                  <ExcelViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'pptx') {
-                return (
-                  <PptxViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'html') {
-                return (
-                  <HtmlPreviewViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                    onSwitchToCode={() => handleSetTabReader(activeTab.id, 'code')}
-                  />
-                );
-              }
-              if (currentCategory === 'code') {
-                return (
-                  <CodeViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                    fileHandle={activeTab.fileHandle}
-                    liveSyncActive={activeTab.liveSyncActive}
-                    syncStatus={activeTab.syncStatus}
-                    lastSyncedAt={activeTab.lastSyncedAt}
-                    hasUnsavedChanges={activeTab.hasUnsavedChanges}
-                    onContentChange={(newContent) => handleTabContentChange(activeTab.id, newContent)}
-                    onSaveToDisk={(content) => handleSaveTabToDisk(activeTab.id, content)}
-                    onReloadFromDisk={() => handleReloadTabFromDisk(activeTab.id)}
-                    onToggleLiveSync={() => handleToggleLiveSyncTab(activeTab.id)}
-                    onSwitchToLivePreview={() => handleSetTabReader(activeTab.id, 'html')}
-                    onSwitchToDatabase={() => handleSetTabReader(activeTab.id, 'database')}
-                    onOpenRunnersGuide={() => setIsRunnersGuideOpen(true)}
-                    onOpenNpmTester={() => setIsNpmTesterOpen(true)}
-                  />
-                );
-              }
-              if (currentCategory === 'markdown') {
-                return (
-                  <MarkdownViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'database') {
-                return (
-                  <DatabaseViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'image') {
-                return (
-                  <ImageViewer
-                    objectUrl={activeTab.objectUrl}
-                    dataUrl={activeTab.dataUrl}
-                    arrayBuffer={activeTab.arrayBuffer}
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                    size={activeTab.size}
-                    allMediaTabs={mediaTabs}
-                    currentMediaIndex={currentMediaIndex}
-                    onNavigateMedia={handleNavigateMedia}
-                    onOpenGalleryMode={() => setIsGalleryLightboxOpen(true)}
-                  />
-                );
-              }
-              if (currentCategory === 'video' || currentCategory === 'audio') {
-                return (
-                  <MediaViewer
-                    objectUrl={activeTab.objectUrl}
-                    dataUrl={activeTab.dataUrl}
-                    arrayBuffer={activeTab.arrayBuffer}
-                    fileRaw={activeTab.fileRaw}
-                    filename={activeTab.name}
-                    isAudio={currentCategory === 'audio'}
-                    allMediaTabs={mediaTabs}
-                    currentMediaIndex={currentMediaIndex}
-                    onNavigateMedia={handleNavigateMedia}
-                    onOpenGalleryMode={() => setIsGalleryLightboxOpen(true)}
-                  />
-                );
-              }
-              if (currentCategory === 'archive') {
-                return (
-                  <ZipViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    filename={activeTab.name}
-                    onOpenFileInNewTab={handleOpenExtractedFileInNewTab}
-                  />
-                );
-              }
-              if (currentCategory === 'json') {
-                return (
-                  <JsonXmlViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'text') {
-                return (
-                  <TextViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'log') {
-                return (
-                  <LogViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'subtitle') {
-                return (
-                  <SubtitleViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'geojson') {
-                return (
-                  <GeoJsonViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'http') {
-                return (
-                  <HttpRestViewer
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'binary') {
-                return (
-                  <BinaryInspectorViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'font') {
-                return (
-                  <FontViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'certificate') {
-                return (
-                  <CertificateViewer
-                    textContent={activeTab.textContent}
-                    arrayBuffer={activeTab.arrayBuffer}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'ebook') {
-                return (
-                  <EbookViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              if (currentCategory === 'hex') {
-                return (
-                  <HexViewer
-                    arrayBuffer={activeTab.arrayBuffer}
-                    textContent={activeTab.textContent}
-                    filename={activeTab.name}
-                  />
-                );
-              }
-              return (
-                <TextViewer
-                  textContent={activeTab.textContent}
-                  filename={activeTab.name}
-                />
-              );
-            })())}
-          </div>
-        )}
-      </main>
-      </div>
+        {/* Toggleable Metadata Inspector Drawer (Cmd/Ctrl+I) */}
+        <MetadataDrawer
+          tab={activeTab}
+          isOpen={isMetadataOpen}
+          onClose={() => setIsMetadataOpen(false)}
+        />
       </div>
 
       {/* Footer */}
@@ -1515,6 +2499,7 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         activeTab={activeTab}
         onOpenChangelog={() => setIsChangelogOpen(true)}
         onToggleViewMode={handleToggleHexView}
+        onToggleMetadata={() => setIsMetadataOpen(prev => !prev)}
         onOpenLiveSyncDashboard={() => setIsLiveSyncDashboardOpen(true)}
       />
 
@@ -1526,8 +2511,13 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         activeTabId={activeTabId}
         onSelectTab={setActiveTabId}
         onCloseTab={handleCloseTab}
-        onCloseAllTabs={handleCloseAllTabs}
+        onCloseAllTabs={() => {
+          setSplitTabId(null);
+          setIsSplitView(false);
+          handleCloseAllTabs();
+        }}
         onOpenFilePicker={handleOpenFilePicker}
+        onOpenFolderPicker={handleOpenFolderPicker}
         onOpenUrlModal={() => setIsUrlModalOpen(true)}
         onOpenPasteModal={() => handleOpenPasteModal()}
         onOpenNpmTester={() => setIsNpmTesterOpen(true)}
@@ -1536,6 +2526,10 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         onOpenSupportedFormats={() => setIsSupportedFormatsModalOpen(true)}
         onLoadSampleFiles={handleLoadSampleFiles}
         onOpenHexForCurrentTab={handleToggleHexView}
+        onToggleSplitView={handleToggleSplitView}
+        isSplitView={isSplitView}
+        onToggleMetadata={() => setIsMetadataOpen(prev => !prev)}
+        isMetadataOpen={isMetadataOpen}
         onNewScratchpad={handleNewScratchpad}
         onOpenGalleryMode={() => setIsGalleryLightboxOpen(true)}
         onNavigateMedia={handleNavigateMedia}

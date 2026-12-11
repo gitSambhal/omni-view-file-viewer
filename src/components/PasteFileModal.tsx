@@ -12,7 +12,6 @@ import {
   Table,
   Image as ImageIcon,
   Check,
-  Sparkles,
   Zap,
   Code2,
   Binary,
@@ -34,7 +33,6 @@ import {
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
-import { Badge } from './ui/badge';
 import { ScrollArea } from './ui/scroll-area';
 
 export interface PasteFileModalProps {
@@ -491,8 +489,10 @@ export const PasteFileModal: React.FC<PasteFileModalProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <DialogTitle className="text-base font-bold">Open File from Clipboard / Text</DialogTitle>
-                  <Badge variant="secondary" className="font-mono text-[10px]">Ctrl+V</Badge>
+                  <DialogTitle className="text-base font-semibold">Open File from Clipboard / Text</DialogTitle>
+                  <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-muted border border-border text-muted-foreground">
+                    Ctrl+V
+                  </kbd>
                 </div>
                 <DialogDescription className="text-xs mt-0.5">
                   Paste JSON, Code, SQL, Markdown, CSV, or Images directly into the workspace
@@ -682,7 +682,7 @@ export const PasteFileModal: React.FC<PasteFileModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLoadSample('sql', 'sql')}
-                  className="px-2 py-0.5 rounded text-[11px] bg-muted hover:bg-accent text-purple-500 font-mono transition-colors cursor-pointer"
+                  className="px-2 py-0.5 rounded text-[11px] bg-muted hover:bg-accent text-sky-500 font-mono transition-colors cursor-pointer"
                 >
                   SQL
                 </button>
@@ -728,7 +728,7 @@ export const PasteFileModal: React.FC<PasteFileModalProps> = ({
         {/* Footer Actions */}
         <div className="p-3 bg-muted/40 border-t border-border flex items-center justify-between gap-3">
           <div className="text-[11px] text-muted-foreground hidden sm:flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-primary" />
+            <Zap className="w-3.5 h-3.5 text-primary" />
             <span>Opens directly in OmniView studio with zero server uploads</span>
           </div>
 

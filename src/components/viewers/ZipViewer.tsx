@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import {
   parseArchive,
+  parseArchiveFromFile,
   ArchiveEntry,
   ParsedArchive,
   DiskPartitionInfo
@@ -70,6 +71,7 @@ import { BinaryInspectorViewer } from './BinaryInspectorViewer';
 
 interface ZipViewerProps {
   arrayBuffer?: ArrayBuffer;
+  fileRaw?: File;
   filename: string;
   onOpenFileInNewTab?: (extracted: {
     name: string;
@@ -83,6 +85,7 @@ type CategoryFilter = 'all' | 'documents' | 'code' | 'images' | 'data';
 
 export const ZipViewer: React.FC<ZipViewerProps> = ({
   arrayBuffer,
+  fileRaw,
   filename,
   onOpenFileInNewTab
 }) => {
@@ -148,12 +151,12 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
     return nonPrintable / sample.length < 0.05;
   };
 
-  // Parse archive or virtual disk whenever arrayBuffer changes
+  // Parse archive or virtual disk whenever arrayBuffer or fileRaw changes
   useEffect(() => {
     let isMounted = true;
 
     async function load() {
-      if (!arrayBuffer) {
+      if (!arrayBuffer && !fileRaw) {
         setLoading(false);
         return;
       }
@@ -161,7 +164,10 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
       try {
         setLoading(true);
         setError(null);
-        const result = await parseArchive(arrayBuffer, filename);
+        const result =
+          fileRaw && (!arrayBuffer || fileRaw.size > 150 * 1024 * 1024)
+            ? await parseArchiveFromFile(fileRaw, filename)
+            : await parseArchive(arrayBuffer!, filename);
         if (isMounted) {
           setParsedArchive(result);
           // Auto-select first readable file if available and <= 15MB for immediate preview
@@ -190,7 +196,7 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
         URL.revokeObjectURL(previewData.blobUrl);
       }
     };
-  }, [arrayBuffer, filename]);
+  }, [arrayBuffer, fileRaw, filename]);
 
   // Clean up object URLs when preview changes
   useEffect(() => {
@@ -205,6 +211,16 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
   const handleSelectEntry = async (entry: ArchiveEntry) => {
     if (entry.isFolder) return;
     setActiveEntry(entry);
+
+    const entrySize = entry.uncompressedSize || entry.size || 0;
+    if (entrySize > 64 * 1024 * 1024) {
+      setExtracting(false);
+      setPreviewData({
+        error: `"${entry.displayName}" is ${formatFileSize(entrySize)} — exceeds safe 64 MB in-browser preview limit. Select smaller files in the tree to preview them cleanly.`
+      });
+      return;
+    }
+
     setExtracting(true);
     setImageZoom(100);
 
@@ -414,6 +430,14 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
   // Direct download of selected file
   const handleDownloadActiveFile = async () => {
     if (!activeEntry) return;
+    const entrySize = activeEntry.uncompressedSize || activeEntry.size || 0;
+    if (entrySize > 512 * 1024 * 1024) {
+      setPreviewData(prev => ({
+        ...prev,
+        error: `"${activeEntry.displayName}" is ${formatFileSize(entrySize)} — exceeds safe 512 MB in-browser single-entry extraction limit.`
+      }));
+      return;
+    }
     try {
       const bytes = await activeEntry.extract();
       const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/octet-stream' });
@@ -423,8 +447,12 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
       a.download = activeEntry.displayName;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (e) {
+    } catch (e: any) {
       console.error('Download failed:', e);
+      setPreviewData(prev => ({
+        ...prev,
+        error: e?.message || 'Failed to extract entry for download.'
+      }));
     }
   };
 
@@ -440,6 +468,14 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
   // Open active in-memory extracted file in new OmniView workspace tab
   const handleOpenInWorkspaceTab = async () => {
     if (!activeEntry || !onOpenFileInNewTab) return;
+    const entrySize = activeEntry.uncompressedSize || activeEntry.size || 0;
+    if (entrySize > 128 * 1024 * 1024) {
+      setPreviewData(prev => ({
+        ...prev,
+        error: `"${activeEntry.displayName}" is ${formatFileSize(entrySize)} — too large to extract into an in-memory workspace tab.`
+      }));
+      return;
+    }
     try {
       const bytes = await activeEntry.extract();
       const cleanBuffer = bytes.buffer.slice(
@@ -453,14 +489,19 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
         textContent: previewData?.text,
         category: cat
       });
-    } catch (e) {
+    } catch (e: any) {
       console.error('Could not promote file to new workspace tab:', e);
+      setPreviewData(prev => ({
+        ...prev,
+        error: e?.message || 'Could not extract entry into workspace tab.'
+      }));
     }
   };
 
-  // Export all entries as a single standard ZIP file
+  // Export all entries as a single standard ZIP file (guarded against >250 MB multi-GB containers)
   const handleExportAllAsZip = async () => {
     if (!parsedArchive) return;
+    if (parsedArchive.metadata.totalUncompressedSize > 250 * 1024 * 1024) return;
     try {
       setIsExportingAll(true);
       const exportZip = new JSZip();
@@ -550,13 +591,13 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
       case 'pptx':
         return <FileText className="w-4 h-4 text-blue-500 shrink-0" />;
       case 'database':
-        return <Database className="w-4 h-4 text-purple-500 shrink-0" />;
+        return <Database className="w-4 h-4 text-amber-500 shrink-0" />;
       case 'excel':
         return <TableIcon className="w-4 h-4 text-emerald-500 shrink-0" />;
       case 'audio':
         return <Music className="w-4 h-4 text-amber-500 shrink-0" />;
       case 'video':
-        return <Video className="w-4 h-4 text-purple-500 shrink-0" />;
+        return <Video className="w-4 h-4 text-sky-500 shrink-0" />;
       case 'binary':
         return <Binary className="w-4 h-4 text-orange-500 shrink-0" />;
       case 'archive':
@@ -570,8 +611,8 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 bg-background text-foreground select-none font-sans">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-sm font-medium">Mounting container & parsing file structure...</p>
-        <p className="text-xs text-muted-foreground mt-1">Reading in-memory sector allocations without extraction</p>
+        <p className="text-sm font-medium">Mounting container &amp; parsing file structure...</p>
+        <p className="text-xs text-muted-foreground mt-1">Reading container sector allocations without extraction</p>
       </div>
     );
   }
@@ -579,7 +620,7 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
   if (error || !parsedArchive) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 bg-background text-foreground font-sans">
-        <div className="p-3 rounded-full bg-destructive/10 text-destructive mb-3">
+        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive mb-3">
           <Archive className="w-6 h-6" />
         </div>
         <h3 className="text-sm font-semibold">Unable to Parse Container</h3>
@@ -643,12 +684,22 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={handleExportAllAsZip}
-            disabled={isExportingAll || metadata.totalFiles === 0}
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-secondary/80 hover:bg-secondary text-foreground text-xs font-medium rounded-md border border-border/80 transition-colors cursor-pointer disabled:opacity-50"
-            title="Download entire archive contents as a standard ZIP"
+            disabled={isExportingAll || metadata.totalFiles === 0 || metadata.totalUncompressedSize > 250 * 1024 * 1024}
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-secondary/80 hover:bg-secondary text-foreground text-xs font-medium rounded-md border border-border/80 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title={
+              metadata.totalUncompressedSize > 250 * 1024 * 1024
+                ? 'Archive exceeds 250 MB batch ZIP packaging limit — select individual files to inspect or save'
+                : 'Download entire archive contents as a standard ZIP'
+            }
           >
             <Download className="w-3.5 h-3.5 text-primary" />
-            <span>{isExportingAll ? 'Packaging...' : 'Export All as ZIP'}</span>
+            <span>
+              {isExportingAll
+                ? 'Packaging...'
+                : metadata.totalUncompressedSize > 250 * 1024 * 1024
+                ? 'Streamed (>250 MB)'
+                : 'Export All as ZIP'}
+            </span>
           </button>
         </div>
       </div>
@@ -677,15 +728,14 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
           {metadata.diskInfo.partitions && metadata.diskInfo.partitions.length > 0 && (
             <div className="flex items-center gap-1.5">
               <span className="text-foreground font-medium">Partitions:</span>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 {metadata.diskInfo.partitions.map(p => (
                   <span
                     key={p.index}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-card border border-border text-[10px] font-mono text-foreground"
+                    className="inline-flex items-center gap-1 text-[11px] font-mono text-foreground"
                     title={`Partition ${p.index}: ${p.type} (${formatFileSize(p.sizeBytes)}), Start LBA: ${p.startLba}`}
                   >
-                    {p.bootable && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
-                    <span>P{p.index}: {p.type}</span>
+                    <span>P{p.index}: {p.type}{p.bootable ? ' (Boot)' : ''}</span>
                   </span>
                 ))}
               </div>
@@ -720,15 +770,13 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
             </div>
 
             {/* Filter Tabs */}
-            <div className="flex items-center gap-1 p-0.5 bg-muted/60 rounded-md text-[11px]">
+            <div className="apple-segmented-track w-full flex">
               {(['all', 'documents', 'code', 'images', 'data'] as CategoryFilter[]).map(cat => (
                 <button
                   key={cat}
                   onClick={() => setCategoryFilter(cat)}
-                  className={`flex-1 text-center py-0.5 font-medium rounded capitalize cursor-pointer transition-colors ${
-                    categoryFilter === cat
-                      ? 'bg-card text-foreground font-semibold shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground'
+                  className={`apple-segmented-item flex-1 justify-center capitalize cursor-pointer ${
+                    categoryFilter === cat ? 'apple-segmented-item-active' : ''
                   }`}
                 >
                   {cat === 'documents' ? 'docs' : cat}
@@ -753,8 +801,8 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
                     onClick={() => handleSelectEntry(entry)}
                     className={`flex items-center justify-between px-3 py-2 text-xs transition-colors cursor-pointer group ${
                       isSelected
-                        ? 'bg-primary/10 border-l-2 border-primary text-foreground'
-                        : 'hover:bg-secondary/60 text-foreground'
+                        ? 'bg-primary/10 text-foreground font-medium'
+                        : 'hover:bg-surface-subtle text-foreground'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0 pr-2">
@@ -790,30 +838,35 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
-                          {onOpenFileInNewTab && (
+                          {onOpenFileInNewTab && (entry.uncompressedSize || entry.size || 0) <= 128 * 1024 * 1024 && (
                             <button
                               onClick={async e => {
                                 e.stopPropagation();
-                                const bytes = await entry.extract();
-                                const cleanBuffer = bytes.buffer.slice(
-                                  bytes.byteOffset,
-                                  bytes.byteOffset + bytes.byteLength
-                                ) as ArrayBuffer;
-                                const cat = entry.category || detectFileCategory(entry.name);
-                                let textContent: string | undefined;
-                                if ([
-                                  'code', 'html', 'markdown', 'json', 'text', 'log', 'subtitle', 'geojson', 'http', 'certificate'
-                                ].includes(cat) || isAsciiOrText(bytes)) {
-                                  try {
-                                    textContent = new TextDecoder('utf-8').decode(bytes);
-                                  } catch {}
+                                try {
+                                  const bytes = await entry.extract();
+                                  const cleanBuffer = bytes.buffer.slice(
+                                    bytes.byteOffset,
+                                    bytes.byteOffset + bytes.byteLength
+                                  ) as ArrayBuffer;
+                                  const cat = entry.category || detectFileCategory(entry.name);
+                                  let textContent: string | undefined;
+                                  if ([
+                                    'code', 'html', 'markdown', 'json', 'text', 'log', 'subtitle', 'geojson', 'http', 'certificate'
+                                  ].includes(cat) || isAsciiOrText(bytes)) {
+                                    try {
+                                      textContent = new TextDecoder('utf-8').decode(bytes);
+                                    } catch {}
+                                  }
+                                  onOpenFileInNewTab({
+                                    name: entry.displayName || entry.name,
+                                    arrayBuffer: cleanBuffer,
+                                    textContent,
+                                    category: cat
+                                  });
+                                } catch (err: any) {
+                                  setActiveEntry(entry);
+                                  setPreviewData({ error: err?.message || 'Failed to open entry in tab.' });
                                 }
-                                onOpenFileInNewTab({
-                                  name: entry.displayName || entry.name,
-                                  arrayBuffer: cleanBuffer,
-                                  textContent,
-                                  category: cat
-                                });
                               }}
                               className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-primary"
                               title="Open in Workspace Tab"
@@ -898,7 +951,7 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
                 {extracting ? (
                   <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-xs text-muted-foreground">
                     <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                    <span>Extracting file stream in-memory...</span>
+                    <span>Reading entry stream...</span>
                   </div>
                 ) : previewData?.error ? (
                   <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2">
@@ -1093,9 +1146,9 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
               <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <Eye className="w-6 h-6" />
               </div>
-              <h3 className="text-sm font-semibold text-foreground">Direct In-Memory Preview</h3>
+              <h3 className="text-sm font-semibold text-foreground">Direct Archive Preview</h3>
               <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
-                Click any file from the explorer on the left to preview documents, images, code, SQLite tables, or media directly in-memory without extraction.
+                Select any file from the explorer on the left to preview documents, images, code, SQLite tables, or media without extraction.
               </p>
             </div>
           )}

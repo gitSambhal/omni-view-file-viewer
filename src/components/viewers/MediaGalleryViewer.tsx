@@ -25,7 +25,6 @@ import {
   Download,
   Info,
   X,
-  Sparkles,
   Move,
   Volume2,
   VolumeX,
@@ -267,35 +266,35 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`fixed inset-0 z-50 flex flex-col bg-slate-950/95 backdrop-blur-xl text-slate-100 font-sans select-none overflow-hidden animate-in fade-in duration-200 ${
-        isFullscreen ? 'p-0' : 'p-2 sm:p-4'
+      className={`fixed inset-0 z-50 flex flex-col bg-[#080A0E] text-slate-100 font-sans select-none overflow-hidden animate-in fade-in duration-150 ${
+        isFullscreen ? 'p-0' : 'p-2 sm:p-3'
       }`}
     >
       {/* Top Header Bar */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900/90 border border-slate-800/80 rounded-xl shadow-2xl shrink-0 gap-3 z-30">
-        {/* Left: Category Badge & Media File Info */}
+      <div className="flex items-center justify-between px-3.5 py-2 bg-[#12151C] border border-[#1F2430] rounded-xl shrink-0 gap-3 z-30 shadow-[inset_0_1px_0_rgba(255,255,255,0.045)]">
+        {/* Left: Category & Media File Info */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-pink-500/10 border border-pink-500/20 text-pink-400 text-xs font-semibold shrink-0">
-            {isImage && <ImageIcon className="w-4 h-4" />}
-            {isVideo && <VideoIcon className="w-4 h-4 text-purple-400" />}
-            {isAudio && <MusicIcon className="w-4 h-4 text-emerald-400" />}
+          <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 text-slate-200 text-xs font-medium shrink-0 whitespace-nowrap">
+            {isImage && <ImageIcon className="w-3.5 h-3.5 text-primary" />}
+            {isVideo && <VideoIcon className="w-3.5 h-3.5 text-primary" />}
+            {isAudio && <MusicIcon className="w-3.5 h-3.5 text-emerald-400" />}
             <span className="capitalize">{currentFile.category} Studio</span>
           </div>
 
           <div className="flex flex-col min-w-0">
-            <span className="text-sm font-semibold text-slate-100 truncate max-w-[200px] sm:max-w-md">
+            <span className="font-display text-sm font-semibold text-slate-100 truncate max-w-[200px] sm:max-w-md">
               {currentFile.name}
             </span>
-            <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
+            <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono tabular-nums">
               <span>{formatFileSize(currentFile.size)}</span>
-              <span>•</span>
-              <span className="text-pink-400 font-semibold">
-                Item {currentIndex + 1} of {mediaFiles.length}
+              <span className="text-slate-600">·</span>
+              <span className="text-slate-200 font-medium">
+                {currentIndex + 1} of {mediaFiles.length}
               </span>
               {imgDimensions && (
                 <>
-                  <span>•</span>
-                  <span>{imgDimensions.width}×{imgDimensions.height} px</span>
+                  <span className="text-slate-600">·</span>
+                  <span>{imgDimensions.width} × {imgDimensions.height} px</span>
                 </>
               )}
             </div>
@@ -303,37 +302,37 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
         </div>
 
         {/* Center: Quick Prev / Next Arrow Switcher & Counter */}
-        <div className="hidden md:flex items-center gap-1.5 bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800 shadow-inner">
+        <div className="hidden md:flex items-center gap-1 bg-[#0B0D12] px-1.5 py-1 rounded-lg border border-[#1F2430]">
           <button
             onClick={() => onNavigate('prev')}
-            className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded-md transition-colors cursor-pointer"
             title="Previous Media File (Left Arrow ←)"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          <span className="text-xs font-mono font-medium px-2 text-slate-300">
+          <span className="text-xs font-mono tabular-nums font-medium px-2 text-slate-200">
             {currentIndex + 1} / {mediaFiles.length}
           </span>
 
           <button
             onClick={() => onNavigate('next')}
-            className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded-md transition-colors cursor-pointer"
             title="Next Media File (Right Arrow →)"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Right: Studio Controls (Grid View, Slideshow, Zoom, Fullscreen, Close) */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right: Studio Controls (Grid View, Slideshow, Filmstrip, Fullscreen, Close) */}
+        <div className="flex items-center gap-1.5 shrink-0">
           {/* View Mode Toggle (Stage / Grid) */}
-          <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800">
+          <div className="flex items-center bg-[#0B0D12] p-0.5 rounded-lg border border-[#1F2430]">
             <button
               onClick={() => setViewMode('stage')}
-              className={`p-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                 viewMode === 'stage'
-                  ? 'bg-pink-600 text-white'
+                  ? 'bg-primary text-primary-foreground'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
               title="Lightbox Stage View"
@@ -343,9 +342,9 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
             </button>
             <button
               onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                 viewMode === 'grid'
-                  ? 'bg-pink-600 text-white'
+                  ? 'bg-primary text-primary-foreground'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
               title="Gallery Grid View"
@@ -359,10 +358,10 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
           {isImage && (
             <button
               onClick={() => setIsSlideshowActive(!isSlideshowActive)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-all cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
                 isSlideshowActive
-                  ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40 animate-pulse'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-900'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                  : 'bg-[#0B0D12] text-slate-300 border-[#1F2430] hover:bg-white/5'
               }`}
               title="Auto-Play Media Slideshow (Spacebar)"
             >
@@ -374,10 +373,10 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
           {/* Filmstrip Toggle */}
           <button
             onClick={() => setShowFilmstrip(!showFilmstrip)}
-            className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+            className={`w-8 h-8 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
               showFilmstrip
-                ? 'bg-slate-800 text-pink-400 border-pink-500/30'
-                : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                ? 'bg-accent text-primary border-primary/40'
+                : 'bg-[#0B0D12] text-slate-400 border-[#1F2430] hover:text-white'
             }`}
             title="Toggle Filmstrip Carousel"
           >
@@ -387,10 +386,10 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
           {/* Metadata Inspector Toggle */}
           <button
             onClick={() => setShowMetadata(!showMetadata)}
-            className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+            className={`w-8 h-8 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
               showMetadata
-                ? 'bg-blue-600 text-white border-blue-500'
-                : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-[#0B0D12] text-slate-400 border-[#1F2430] hover:text-white'
             }`}
             title="Toggle Media Metadata"
           >
@@ -400,7 +399,7 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
           {/* Download File */}
           <button
             onClick={() => onDownloadFile && onDownloadFile(currentFile.id)}
-            className="p-2 bg-slate-950 hover:bg-slate-900 text-slate-300 hover:text-white rounded-lg border border-slate-800 transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center bg-[#0B0D12] hover:bg-white/10 text-slate-300 hover:text-white rounded-lg border border-[#1F2430] transition-colors cursor-pointer"
             title="Download Media File"
           >
             <Download className="w-4 h-4" />
@@ -409,7 +408,7 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
           {/* Fullscreen Toggle */}
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-2 bg-slate-950 hover:bg-slate-900 text-slate-300 hover:text-white rounded-lg border border-slate-800 transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center bg-[#0B0D12] hover:bg-white/10 text-slate-300 hover:text-white rounded-lg border border-[#1F2430] transition-colors cursor-pointer"
             title="Toggle Fullscreen Cinema Mode (Key F)"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -418,7 +417,7 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
           {/* Close Lightbox */}
           <button
             onClick={onClose}
-            className="p-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 rounded-lg border border-rose-500/30 transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center bg-[#0B0D12] hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 rounded-lg border border-[#1F2430] hover:border-rose-500/40 transition-colors cursor-pointer"
             title="Close Lightbox (Esc)"
           >
             <X className="w-4 h-4" />
@@ -428,7 +427,7 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
 
       {/* Slideshow Progress Bar */}
       {isSlideshowActive && (
-        <div className="w-full bg-slate-900 h-1 overflow-hidden shrink-0 mt-1 rounded-full">
+        <div className="w-full bg-[#12151C] h-0.5 overflow-hidden shrink-0 mt-1.5">
           <div
             className="bg-emerald-400 h-full transition-all duration-75 ease-linear"
             style={{ width: `${slideshowProgress}%` }}
@@ -437,10 +436,10 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
       )}
 
       {/* Main Interactive Stage Body */}
-      <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden relative my-2 rounded-2xl border border-slate-800/80 bg-slate-950/60 shadow-2xl">
+      <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden relative my-2 rounded-xl border border-[#1F2430] bg-[#0B0D12]">
         {viewMode === 'grid' ? (
           /* Thumbnail Grid View */
-          <div className="flex-1 p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 custom-scrollbar">
+          <div className="flex-1 p-5 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 custom-scrollbar">
             {mediaFiles.map((item, idx) => {
               const src = getMediaSource(item);
               const isActive = idx === currentIndex;
@@ -451,13 +450,13 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
                     onSelectIndex(idx);
                     setViewMode('stage');
                   }}
-                  className={`group relative flex flex-col bg-slate-900 rounded-2xl border-2 overflow-hidden cursor-pointer transition-all transform hover:-translate-y-1 hover:shadow-2xl ${
+                  className={`group relative flex flex-col bg-[#12151C] rounded-xl border overflow-hidden cursor-pointer transition-colors ${
                     isActive
-                      ? 'border-pink-500 ring-4 ring-pink-500/20 shadow-pink-500/10'
-                      : 'border-slate-800 hover:border-slate-700'
+                      ? 'border-primary ring-2 ring-primary/30'
+                      : 'border-[#1F2430] hover:border-slate-600'
                   }`}
                 >
-                  <div className="aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden relative">
+                  <div className="aspect-video w-full bg-[#080A0E] flex items-center justify-center overflow-hidden relative">
                     {item.category === 'image' && src ? (
                       <img src={src} alt={item.name} className="w-full h-full object-cover" />
                     ) : item.category === 'video' && src ? (
@@ -465,22 +464,22 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
                     ) : (
                       <div className="flex flex-col items-center justify-center text-slate-500">
                         {item.category === 'audio' ? (
-                          <MusicIcon className="w-8 h-8 text-emerald-400" />
+                          <MusicIcon className="w-7 h-7 text-emerald-400" />
                         ) : (
-                          <Film className="w-8 h-8 text-purple-400" />
+                          <Film className="w-7 h-7 text-primary" />
                         )}
                       </div>
                     )}
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-white flex items-center gap-1 border border-white/10">
-                      {item.category === 'image' && <ImageIcon className="w-3 h-3 text-pink-400" />}
-                      {item.category === 'video' && <VideoIcon className="w-3 h-3 text-purple-400" />}
+                    <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-mono tabular-nums text-slate-200 flex items-center gap-1 border border-white/10">
+                      {item.category === 'image' && <ImageIcon className="w-3 h-3 text-sky-400" />}
+                      {item.category === 'video' && <VideoIcon className="w-3 h-3 text-primary" />}
                       {item.category === 'audio' && <MusicIcon className="w-3 h-3 text-emerald-400" />}
                       <span>#{idx + 1}</span>
                     </div>
                   </div>
-                  <div className="p-3 flex flex-col bg-slate-900/90">
-                    <span className="text-xs font-semibold text-slate-200 truncate">{item.name}</span>
-                    <span className="text-[10px] text-slate-400 font-mono">{formatFileSize(item.size)}</span>
+                  <div className="p-2.5 flex flex-col bg-[#12151C]">
+                    <span className="text-xs font-medium text-slate-200 truncate">{item.name}</span>
+                    <span className="text-[10px] text-slate-400 font-mono tabular-nums mt-0.5">{formatFileSize(item.size)}</span>
                   </div>
                 </div>
               );
@@ -492,10 +491,10 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
             {/* Left Chevron Button Overlay */}
             <button
               onClick={() => onNavigate('prev')}
-              className="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-slate-900/80 hover:bg-pink-600 text-slate-200 hover:text-white border border-slate-700 shadow-2xl transition-all transform hover:scale-110 cursor-pointer group"
+              className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-lg bg-[#12151C]/90 hover:bg-primary text-zinc-200 hover:text-primary-foreground border border-white/15 transition-colors flex items-center justify-center cursor-pointer group"
               title="Previous Media File (← Arrow Left)"
             >
-              <ChevronLeft className="w-6 h-6 transform group-hover:-translate-x-0.5 transition-transform" />
+              <ChevronLeft className="w-5 h-5" />
             </button>
 
             {/* Center Media Canvas */}
@@ -507,11 +506,11 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
               className={`flex-1 flex items-center justify-center p-4 overflow-hidden relative select-none ${
                 isImage
                   ? background === 'checker'
-                    ? 'bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:16px_16px] bg-slate-950'
+                    ? 'bg-[radial-gradient(#3f3f46_1px,transparent_1px)] [background-size:16px_16px] bg-[#0B0D12]'
                     : background === 'light'
-                    ? 'bg-slate-100'
-                    : 'bg-slate-950'
-                  : 'bg-slate-950'
+                    ? 'bg-zinc-100'
+                    : 'bg-[#080A0E]'
+                  : 'bg-[#080A0E]'
               }`}
             >
               {isImage && currentSource ? (
@@ -531,7 +530,7 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
                       setImgDimensions({ width: img.naturalWidth, height: img.naturalHeight });
                     }}
                     draggable={false}
-                    className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-2xl pointer-events-none"
+                    className="max-w-full max-h-[75vh] object-contain rounded-lg border border-white/10 pointer-events-none"
                   />
                 </div>
               ) : isVideo && currentSource ? (
@@ -547,17 +546,17 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
                     onLoadedMetadata={() => {
                       if (mediaRef.current) setDuration(mediaRef.current.duration);
                     }}
-                    className="max-w-full max-h-[75vh] rounded-2xl shadow-2xl border border-slate-800"
+                    className="max-w-full max-h-[75vh] rounded-xl border border-[#1F2430]"
                   />
                 </div>
               ) : isAudio && currentSource ? (
-                <div className="flex flex-col items-center justify-center p-8 bg-slate-900/80 rounded-3xl border border-slate-800 max-w-lg w-full space-y-6 shadow-2xl">
-                  <div className="w-24 h-24 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center animate-pulse">
-                    <MusicIcon className="w-12 h-12" />
+                <div className="flex flex-col items-center justify-center p-8 bg-[#12151C] rounded-xl border border-[#1F2430] max-w-lg w-full space-y-6">
+                  <div className="w-20 h-20 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                    <MusicIcon className="w-10 h-10" />
                   </div>
                   <div className="text-center space-y-1 w-full">
-                    <h3 className="text-lg font-bold text-slate-100 truncate px-4">{currentFile.name}</h3>
-                    <p className="text-xs text-slate-400 font-mono">Audio Track • {formatFileSize(currentFile.size)}</p>
+                    <h3 className="font-display text-lg font-semibold text-zinc-100 truncate px-4">{currentFile.name}</h3>
+                    <p className="text-xs text-zinc-400 font-mono tabular-nums">Audio Track · {formatFileSize(currentFile.size)}</p>
                   </div>
                   <audio
                     ref={el => { mediaRef.current = el; }}
@@ -568,59 +567,64 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
                   />
                 </div>
               ) : (
-                <div className="text-slate-500 text-sm">Loading media asset...</div>
+                <div className="text-zinc-500 text-sm">Loading media asset...</div>
               )}
 
-              {/* Arrow Key Visual Cues Badge */}
-              <div className="absolute bottom-3 left-4 bg-slate-900/90 text-slate-300 text-[11px] font-mono px-3 py-1.5 rounded-full border border-slate-800 shadow-xl flex items-center gap-2 pointer-events-none">
-                <span className="text-pink-400 font-bold">← / →</span> Arrow Keys to Navigate • <span className="text-emerald-400 font-bold">Space</span> Play/Slideshow • <span className="text-purple-400 font-bold">Esc</span> Exit
+              {/* Arrow Key Visual Cues Guide */}
+              <div className="absolute bottom-3 left-4 bg-[#12151C]/95 text-zinc-300 text-[11px] font-mono px-2.5 py-1 rounded-md border border-white/10 flex items-center gap-2 pointer-events-none">
+                <span className="text-zinc-100 font-medium">← / → Navigate</span>
+                <span className="text-zinc-600">·</span>
+                <span className="text-emerald-400 font-medium">Space Play/Slideshow</span>
+                <span className="text-zinc-600">·</span>
+                <span className="text-zinc-300">Esc Exit</span>
               </div>
             </div>
 
             {/* Right Chevron Button Overlay */}
             <button
               onClick={() => onNavigate('next')}
-              className="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-slate-900/80 hover:bg-pink-600 text-slate-200 hover:text-white border border-slate-700 shadow-2xl transition-all transform hover:scale-110 cursor-pointer group"
+              className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-lg bg-[#12151C]/90 hover:bg-primary text-zinc-200 hover:text-primary-foreground border border-white/15 transition-colors flex items-center justify-center cursor-pointer group"
               title="Next Media File (→ Arrow Right)"
             >
-              <ChevronRight className="w-6 h-6 transform group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="w-5 h-5" />
             </button>
 
             {/* Optional Metadata Inspector Panel */}
             {showMetadata && (
-              <div className="w-72 bg-slate-900 border-l border-slate-800 p-4 space-y-4 overflow-y-auto text-xs font-mono text-slate-300 shadow-2xl shrink-0">
-                <h4 className="font-bold text-pink-400 flex items-center gap-2 text-sm border-b border-slate-800 pb-2">
-                  <Info className="w-4 h-4" /> File Metadata
+              <div className="w-72 bg-[#12151C] border-l border-[#1F2430] p-4 space-y-4 overflow-y-auto text-xs font-mono text-zinc-300 shrink-0">
+                <h4 className="font-display font-semibold text-zinc-100 flex items-center gap-2 text-xs border-b border-[#1F2430] pb-2">
+                  <Info className="w-3.5 h-3.5 text-primary" />
+                  <span>File Metadata</span>
                 </h4>
-                <div className="space-y-2.5">
-                  <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                    <span className="text-slate-500">File Name:</span>
-                    <span className="font-semibold text-slate-100 truncate max-w-[130px]" title={currentFile.name}>
+                <div className="space-y-2.5 tabular-nums">
+                  <div className="flex justify-between border-b border-[#1F2430] pb-1.5 gap-2">
+                    <span className="text-zinc-500">File Name</span>
+                    <span className="font-medium text-zinc-100 truncate max-w-[130px]" title={currentFile.name}>
                       {currentFile.name}
                     </span>
                   </div>
-                  <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                    <span className="text-slate-500">Category:</span>
-                    <span className="capitalize text-pink-400 font-semibold">{currentFile.category}</span>
+                  <div className="flex justify-between border-b border-[#1F2430] pb-1.5 gap-2">
+                    <span className="text-zinc-500">Category</span>
+                    <span className="capitalize text-zinc-200 font-medium">{currentFile.category}</span>
                   </div>
-                  <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                    <span className="text-slate-500">Size:</span>
-                    <span className="text-slate-200">{formatFileSize(currentFile.size)}</span>
+                  <div className="flex justify-between border-b border-[#1F2430] pb-1.5 gap-2">
+                    <span className="text-zinc-500">Size</span>
+                    <span className="text-zinc-200">{formatFileSize(currentFile.size)}</span>
                   </div>
-                  <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                    <span className="text-slate-500">Extension:</span>
-                    <span className="uppercase text-slate-200">{currentFile.extension || 'N/A'}</span>
+                  <div className="flex justify-between border-b border-[#1F2430] pb-1.5 gap-2">
+                    <span className="text-zinc-500">Extension</span>
+                    <span className="uppercase text-zinc-200">{currentFile.extension || 'N/A'}</span>
                   </div>
                   {imgDimensions && (
-                    <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                      <span className="text-slate-500">Resolution:</span>
-                      <span className="text-slate-200">{imgDimensions.width}×{imgDimensions.height}</span>
+                    <div className="flex justify-between border-b border-[#1F2430] pb-1.5 gap-2">
+                      <span className="text-zinc-500">Resolution</span>
+                      <span className="text-zinc-200">{imgDimensions.width} × {imgDimensions.height}</span>
                     </div>
                   )}
                   {duration > 0 && (
-                    <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                      <span className="text-slate-500">Duration:</span>
-                      <span className="text-slate-200">{formatTime(duration)}</span>
+                    <div className="flex justify-between border-b border-[#1F2430] pb-1.5 gap-2">
+                      <span className="text-zinc-500">Duration</span>
+                      <span className="text-zinc-200">{formatTime(duration)}</span>
                     </div>
                   )}
                 </div>
@@ -634,7 +638,7 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
       {showFilmstrip && mediaFiles.length > 1 && (
         <div
           ref={filmstripRef}
-          className="flex items-center gap-2.5 p-2 bg-slate-900/90 border border-slate-800/80 rounded-2xl overflow-x-auto custom-scrollbar shrink-0 z-30 max-h-24"
+          className="flex items-center gap-2 p-2 bg-[#12151C] border border-[#1F2430] rounded-xl overflow-x-auto custom-scrollbar shrink-0 z-30 max-h-24"
         >
           {mediaFiles.map((item, idx) => {
             const src = getMediaSource(item);
@@ -643,24 +647,24 @@ export const MediaGalleryViewer: React.FC<MediaGalleryViewerProps> = ({
               <button
                 key={item.id}
                 onClick={() => onSelectIndex(idx)}
-                className={`relative flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all shrink-0 cursor-pointer ${
+                className={`relative flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition-colors shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-pink-600/20 border-pink-500 text-white shadow-lg ring-2 ring-pink-500/30'
-                    : 'bg-slate-950/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                    ? 'bg-accent border-primary text-white ring-1 ring-primary/40'
+                    : 'bg-[#0B0D12] border-[#1F2430] text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
                 }`}
               >
-                <div className="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 overflow-hidden flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-md bg-[#12151C] border border-[#1F2430] overflow-hidden flex items-center justify-center shrink-0">
                   {item.category === 'image' && src ? (
                     <img src={src} alt={item.name} className="w-full h-full object-cover" />
                   ) : item.category === 'video' ? (
-                    <VideoIcon className="w-4 h-4 text-purple-400" />
+                    <VideoIcon className="w-4 h-4 text-primary" />
                   ) : (
                     <MusicIcon className="w-4 h-4 text-emerald-400" />
                   )}
                 </div>
-                <div className="flex flex-col text-left max-w-[100px] min-w-0">
+                <div className="flex flex-col text-left max-w-[105px] min-w-0">
                   <span className="text-xs font-medium truncate">{item.name}</span>
-                  <span className="text-[10px] font-mono text-slate-500">#{idx + 1}</span>
+                  <span className="text-[10px] font-mono tabular-nums text-zinc-500">#{idx + 1}</span>
                 </div>
               </button>
             );

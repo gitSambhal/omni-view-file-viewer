@@ -34,7 +34,6 @@ import {
 } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Badge } from './ui/badge';
 import { ScrollArea } from './ui/scroll-area';
 
 export interface NpmTesterModalProps {
@@ -517,13 +516,14 @@ console.log("Members:", members.slice(0, 20));`);
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <DialogTitle className="text-base font-bold">NPM CDN Playground</DialogTitle>
-                <Badge variant="secondary" className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+                <DialogTitle className="text-base font-semibold">NPM CDN Playground</DialogTitle>
+                <span aria-hidden="true" className="text-border">·</span>
+                <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
                   Zero Install
-                </Badge>
+                </span>
               </div>
               <DialogDescription className="text-xs mt-0.5">
-                Live package search & instant in-memory TypeScript execution.
+                Live package search &amp; instant browser TypeScript execution.
               </DialogDescription>
             </div>
           </div>
@@ -567,7 +567,7 @@ console.log("Members:", members.slice(0, 20));`);
 
             {/* Floating Live NPM Suggestions Dropdown */}
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground border border-border rounded-xl shadow-2xl z-[99999] overflow-hidden max-h-64 overflow-y-auto divide-y divide-border">
+              <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground border border-border rounded-lg shadow-md z-[99999] overflow-hidden max-h-64 overflow-y-auto divide-y divide-border">
                 <div className="px-3 py-1.5 bg-muted/50 text-[10px] font-mono uppercase font-bold text-muted-foreground flex items-center justify-between">
                   <span>Live NPM Search Results</span>
                   <span>registry.npmjs.org</span>
@@ -616,7 +616,7 @@ console.log("Members:", members.slice(0, 20));`);
                   onClick={() => handleSelectPackage(pkg)}
                   className={`px-2 py-0.5 rounded text-xs font-mono transition-all cursor-pointer whitespace-nowrap ${
                     isSelected
-                      ? 'bg-amber-500 text-slate-950 font-semibold shadow-xs'
+                      ? 'bg-amber-500 text-zinc-950 font-semibold'
                       : 'bg-background text-muted-foreground border border-border hover:text-foreground'
                   }`}
                 >
@@ -671,7 +671,7 @@ console.log("Members:", members.slice(0, 20));`);
                   className="h-6 px-2 text-[11px] gap-1"
                   title="Format Code"
                 >
-                  <Wand2 className="w-3 h-3 text-purple-500" />
+                  <Wand2 className="w-3 h-3 text-primary" />
                   <span>{formattedMessage ? 'Formatted!' : 'Format'}</span>
                 </Button>
 
@@ -693,7 +693,7 @@ console.log("Members:", members.slice(0, 20));`);
                 {/* Synchronized Line Numbers Gutter */}
                 <div
                   ref={gutterRef}
-                  className={`select-none py-3.5 px-2.5 text-right font-mono text-xs ${currentTheme.gutterText} border-r border-slate-800/20 shrink-0 overflow-hidden`}
+                  className={`select-none py-3.5 px-2.5 text-right font-mono tabular-nums text-xs ${currentTheme.gutterText} border-r border-zinc-800/20 shrink-0 overflow-hidden`}
                   style={{ height: '100%' }}
                 >
                   {lines.map((_, idx) => (

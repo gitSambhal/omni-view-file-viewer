@@ -21,7 +21,6 @@ import {
   Sun,
   Moon,
   Coffee,
-  Sparkles,
   ListOrdered,
   FileText,
   Clock,
@@ -64,7 +63,8 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
   });
   const [theme, setTheme] = useState<ReadingTheme>(() => {
     const saved = localStorage.getItem('omniview_epub_theme');
-    return (saved as ReadingTheme) || 'paper';
+    if (saved) return saved as ReadingTheme;
+    return typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'paper';
   });
   const [fontFamily, setFontFamily] = useState<FontFamily>(() => {
     const saved = localStorage.getItem('omniview_epub_fontFamily');
@@ -278,24 +278,24 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
       activeChapterBg: 'bg-[#ebd9b3] text-[#2e2213] font-semibold'
     },
     dark: {
-      wrapperBg: 'bg-[#0f172a]',
-      canvasBg: 'bg-[#1e293b]',
-      textColor: 'text-[#cbd5e1]',
-      headingColor: 'text-[#f8fafc]',
-      borderColor: 'border-slate-700',
-      mutedText: 'text-slate-400',
-      headerBg: 'bg-[#1e293b]/95 border-b border-slate-700 text-slate-200',
-      sidebarBg: 'bg-[#0f172a] border-r border-slate-800 text-slate-300',
-      activeChapterBg: 'bg-slate-800 text-white font-semibold'
+      wrapperBg: 'bg-[#0B0D11]',
+      canvasBg: 'bg-[#12161D]',
+      textColor: 'text-[#D6DCE6]',
+      headingColor: 'text-[#F3F5F8]',
+      borderColor: 'border-[#252B37]',
+      mutedText: 'text-[#8B93A3]',
+      headerBg: 'bg-[#12161D]/95 border-b border-[#252B37] text-[#E6E9EF]',
+      sidebarBg: 'bg-[#0E1117] border-r border-[#252B37] text-[#D6DCE6]',
+      activeChapterBg: 'bg-[#1C222D] text-white font-semibold'
     },
     night: {
       wrapperBg: 'bg-[#000000]',
-      canvasBg: 'bg-[#09090b]',
-      textColor: 'text-[#d4d4d8]',
-      headingColor: 'text-[#fafafa]',
+      canvasBg: 'bg-[#09090B]',
+      textColor: 'text-[#D4D4D8]',
+      headingColor: 'text-[#FAFAFA]',
       borderColor: 'border-zinc-800',
       mutedText: 'text-zinc-500',
-      headerBg: 'bg-[#09090b]/95 border-b border-zinc-800 text-zinc-200',
+      headerBg: 'bg-[#09090B]/95 border-b border-zinc-800 text-zinc-200',
       sidebarBg: 'bg-[#000000] border-r border-zinc-800 text-zinc-300',
       activeChapterBg: 'bg-zinc-800 text-white font-semibold'
     }
@@ -326,22 +326,22 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-0 min-w-0 transition-colors">
-        <div className="w-10 h-10 border-3 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">Decompressing E-Book Container...</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Parsing OPF spine, manifest, chapter XHTML, and TOC structure</p>
+      <div className="flex-1 flex flex-col items-center justify-center p-8 bg-background text-foreground min-h-0 min-w-0">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+        <h3 className="text-sm font-semibold text-foreground">Decompressing E-Book...</h3>
+        <p className="text-xs text-muted-foreground mt-1">Parsing OPF spine, manifest, and chapter structure</p>
       </div>
     );
   }
 
   if (error || !book) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-center min-h-0 min-w-0 transition-colors">
-        <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 dark:text-red-400 flex items-center justify-center mb-4">
-          <BookOpen className="w-6 h-6" />
+      <div className="flex-1 flex flex-col items-center justify-center p-8 bg-background text-foreground text-center min-h-0 min-w-0">
+        <div className="w-10 h-10 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive flex items-center justify-center mb-3">
+          <BookOpen className="w-5 h-5" />
         </div>
-        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-2">Could Not Open E-Book</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
+        <h3 className="text-sm font-semibold text-foreground mb-1">Could Not Open E-Book</h3>
+        <p className="text-xs text-muted-foreground max-w-md leading-relaxed">
           {error || 'This file could not be parsed as a valid EPUB or document archive.'}
         </p>
       </div>
@@ -434,13 +434,13 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
       `}</style>
 
       {/* 1. Header Toolbar */}
-      <header className={`flex items-center justify-between px-3 py-2 ${themeStyles.headerBg} border-b border-border shadow-2xs z-30 shrink-0 gap-2`}>
+      <header className={`flex items-center justify-between px-3 py-1.5 min-h-[38px] ${themeStyles.headerBg} border-b border-border z-30 shrink-0 gap-2`}>
         {/* Left: Table of Contents & Title */}
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className={`p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer ${
-              isSidebarOpen ? 'bg-black/10 dark:bg-white/15 text-blue-600 dark:text-blue-400' : ''
+            className={`p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer ${
+              isSidebarOpen ? 'bg-black/10 dark:bg-white/15 text-primary' : ''
             }`}
             title="Toggle Table of Contents (TOC)"
           >
@@ -451,8 +451,8 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
             <h1 className="text-xs md:text-sm font-semibold truncate max-w-xs md:max-w-md">
               {book.metadata.title}
             </h1>
-            <p className={`text-[10px] ${themeStyles.mutedText} truncate`}>
-              {book.metadata.creator} • {isContinuousScroll ? 'Full Book Scroll' : `Chapter ${currentChapterIndex + 1} of ${totalChapters}`} ({progressPercent}%)
+            <p className={`text-[10px] tabular-nums ${themeStyles.mutedText} truncate`}>
+              {book.metadata.creator} &bull; {isContinuousScroll ? 'Full Book Scroll' : `Chapter ${currentChapterIndex + 1} of ${totalChapters}`} ({progressPercent}%)
             </p>
           </div>
         </div>
@@ -462,9 +462,9 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
           {/* Continuous Scroll Toggle */}
           <button
             onClick={() => setIsContinuousScroll(!isContinuousScroll)}
-            className={`px-2 py-1 rounded-lg text-xs flex items-center gap-1.5 border transition-colors cursor-pointer ${
+            className={`px-2.5 h-7 rounded-md text-xs flex items-center gap-1.5 border transition-colors cursor-pointer ${
               isContinuousScroll
-                ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                ? 'bg-primary text-primary-foreground border-primary font-semibold'
                 : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/10'
             }`}
             title={isContinuousScroll ? 'Switch to Chapter by Chapter Mode' : 'Switch to Continuous Full Book Mode'}
@@ -479,18 +479,18 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
               <button
                 onClick={handlePrevChapter}
                 disabled={currentChapterIndex === 0}
-                className={`p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed`}
+                className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                 title="Previous Chapter (Left Arrow)"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-xs font-mono px-1">
+              <span className="text-xs font-mono tabular-nums px-1">
                 {currentChapterIndex + 1} / {totalChapters}
               </span>
               <button
                 onClick={handleNextChapter}
                 disabled={currentChapterIndex === totalChapters - 1}
-                className={`p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed`}
+                className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                 title="Next Chapter (Right Arrow)"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -503,10 +503,10 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
           {/* Bookmark Button */}
           <button
             onClick={() => toggleBookmark(currentChapterIndex)}
-            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
               isBookmarked
                 ? 'text-amber-500 bg-amber-500/10'
-                : 'hover:bg-black/5 dark:hover:bg-white/10 text-slate-500'
+                : 'hover:bg-black/5 dark:hover:bg-white/10 text-muted-foreground'
             }`}
             title={isBookmarked ? 'Remove Bookmark' : 'Bookmark this chapter'}
           >
@@ -516,10 +516,10 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
           {/* Audio Read Aloud */}
           <button
             onClick={toggleAudio}
-            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
               isPlayingAudio
-                ? 'bg-blue-600 text-white animate-pulse'
-                : 'hover:bg-black/5 dark:hover:bg-white/10 text-slate-500'
+                ? 'bg-primary text-primary-foreground'
+                : 'hover:bg-black/5 dark:hover:bg-white/10 text-muted-foreground'
             }`}
             title={isPlayingAudio ? 'Stop Read Aloud' : 'Read Aloud (Text-to-Speech)'}
           >
@@ -529,8 +529,8 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
           {/* Appearance Settings Popover Toggle */}
           <button
             onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-            className={`p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer ${
-              isSettingsOpen ? 'bg-black/10 dark:bg-white/15 text-blue-600 dark:text-blue-400' : ''
+            className={`p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer ${
+              isSettingsOpen ? 'bg-black/10 dark:bg-white/15 text-primary' : ''
             }`}
             title="Typography & Appearance Settings"
           >
@@ -540,7 +540,7 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
           {/* Fullscreen Mode Toggle */}
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer text-slate-500"
+            className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer text-muted-foreground"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Reader Mode (F)'}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -550,28 +550,28 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
 
       {/* 2. Reading Settings Dropdown Popover */}
       {isSettingsOpen && (
-        <div className="absolute right-3 top-13 w-84 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-40 p-4 space-y-4 animate-in fade-in zoom-in-95 text-xs text-slate-800 dark:text-slate-200">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <div className="absolute right-3 top-11 w-80 bg-popover border border-border rounded-lg shadow-md z-40 p-4 space-y-4 text-xs text-popover-foreground">
+          <div className="flex items-center justify-between pb-2 border-b border-border">
             <span className="font-semibold text-xs flex items-center gap-1.5">
-              <Type className="w-3.5 h-3.5 text-blue-500" />
+              <Type className="w-3.5 h-3.5 text-primary" />
               Reader Appearance
             </span>
             <button
               onClick={() => setIsSettingsOpen(false)}
-              className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              className="p-1 hover:bg-muted rounded-md cursor-pointer"
             >
-              <X className="w-3.5 h-3.5 text-slate-400" />
+              <X className="w-3.5 h-3.5 text-muted-foreground" />
             </button>
           </div>
 
           {/* Theme Switcher */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Color Palette</label>
+            <label className="text-[11px] font-medium text-muted-foreground">Color Palette</label>
             <div className="grid grid-cols-4 gap-1.5">
               <button
                 onClick={() => setTheme('paper')}
-                className={`p-2 rounded-xl text-center border transition-all cursor-pointer bg-white text-slate-900 ${
-                  theme === 'paper' ? 'border-blue-500 ring-2 ring-blue-500/20 font-bold' : 'border-slate-200'
+                className={`p-2 rounded-lg text-center border transition-colors cursor-pointer bg-white text-zinc-900 ${
+                  theme === 'paper' ? 'border-primary ring-1 ring-primary font-semibold' : 'border-zinc-200'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5 mx-auto mb-1 text-amber-500" />
@@ -580,8 +580,8 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
 
               <button
                 onClick={() => setTheme('sepia')}
-                className={`p-2 rounded-xl text-center border transition-all cursor-pointer bg-[#fcf5e5] text-[#433422] ${
-                  theme === 'sepia' ? 'border-amber-600 ring-2 ring-amber-600/20 font-bold' : 'border-[#ebd9b3]'
+                className={`p-2 rounded-lg text-center border transition-colors cursor-pointer bg-[#fcf5e5] text-[#433422] ${
+                  theme === 'sepia' ? 'border-amber-600 ring-1 ring-amber-600 font-semibold' : 'border-[#ebd9b3]'
                 }`}
               >
                 <Coffee className="w-3.5 h-3.5 mx-auto mb-1 text-amber-700" />
@@ -590,21 +590,21 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
 
               <button
                 onClick={() => setTheme('dark')}
-                className={`p-2 rounded-xl text-center border transition-all cursor-pointer bg-[#1e293b] text-slate-200 ${
-                  theme === 'dark' ? 'border-blue-500 ring-2 ring-blue-500/20 font-bold' : 'border-slate-700'
+                className={`p-2 rounded-lg text-center border transition-colors cursor-pointer bg-[#181B23] text-zinc-200 ${
+                  theme === 'dark' ? 'border-primary ring-1 ring-primary font-semibold' : 'border-zinc-700'
                 }`}
               >
-                <Moon className="w-3.5 h-3.5 mx-auto mb-1 text-blue-400" />
+                <Moon className="w-3.5 h-3.5 mx-auto mb-1 text-primary" />
                 <span className="text-[10px]">Slate</span>
               </button>
 
               <button
                 onClick={() => setTheme('night')}
-                className={`p-2 rounded-xl text-center border transition-all cursor-pointer bg-black text-zinc-200 ${
-                  theme === 'night' ? 'border-zinc-500 ring-2 ring-zinc-500/20 font-bold' : 'border-zinc-800'
+                className={`p-2 rounded-lg text-center border transition-colors cursor-pointer bg-black text-zinc-200 ${
+                  theme === 'night' ? 'border-zinc-400 ring-1 ring-zinc-400 font-semibold' : 'border-zinc-800'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 mx-auto mb-1 text-zinc-400" />
+                <Moon className="w-3.5 h-3.5 mx-auto mb-1 text-zinc-400" />
                 <span className="text-[10px]">OLED</span>
               </button>
             </div>
@@ -612,14 +612,14 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
 
           {/* Font Size */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span>Font Size</span>
-              <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{fontSize}px</span>
+              <span className="font-mono tabular-nums font-semibold text-foreground">{fontSize}px</span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setFontSize(s => Math.max(12, s - 1))}
-                className="p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                className="p-1.5 bg-surface-subtle border border-border rounded-md hover:bg-muted cursor-pointer"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
@@ -629,11 +629,11 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
                 max="28"
                 value={fontSize}
                 onChange={e => setFontSize(parseInt(e.target.value, 10))}
-                className="flex-1 accent-blue-600 cursor-pointer"
+                className="flex-1 accent-primary cursor-pointer"
               />
               <button
                 onClick={() => setFontSize(s => Math.min(28, s + 1))}
-                className="p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                className="p-1.5 bg-surface-subtle border border-border rounded-md hover:bg-muted cursor-pointer"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -642,16 +642,16 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
 
           {/* Font Family */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Typeface</label>
+            <label className="text-[11px] font-medium text-muted-foreground">Typeface</label>
             <div className="grid grid-cols-2 gap-1.5">
               {(['serif', 'sans', 'mono', 'dyslexic'] as FontFamily[]).map(f => (
                 <button
                   key={f}
                   onClick={() => setFontFamily(f)}
-                  className={`p-1.5 rounded-lg border text-center transition-all cursor-pointer capitalize ${
+                  className={`p-1.5 rounded-md border text-center transition-colors cursor-pointer capitalize ${
                     fontFamily === f
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold'
-                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'border-primary bg-primary/15 text-primary font-semibold'
+                      : 'border-border bg-surface-subtle hover:bg-muted text-foreground'
                   }`}
                 >
                   <span className={f === 'serif' ? 'font-serif' : f === 'mono' ? 'font-mono' : 'font-sans'}>
@@ -664,7 +664,7 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
 
           {/* Layout Column Width */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Reading Width</label>
+            <label className="text-[11px] font-medium text-muted-foreground">Reading Width</label>
             <div className="grid grid-cols-4 gap-1">
               {(['narrow', 'medium', 'wide', 'full'] as MaxWidth[]).map(w => (
                 <button
@@ -672,8 +672,8 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
                   onClick={() => setMaxWidth(w)}
                   className={`py-1 px-1 rounded-md text-[10px] text-center border capitalize cursor-pointer ${
                     maxWidth === w
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold'
-                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'border-primary bg-primary/15 text-primary font-semibold'
+                      : 'border-border bg-surface-subtle hover:bg-muted text-foreground'
                   }`}
                 >
                   {w === 'full' ? 'Full Page' : w}
@@ -684,7 +684,7 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
 
           {/* Line Height Spacing */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Line Spacing</label>
+            <label className="text-[11px] font-medium text-muted-foreground">Line Spacing</label>
             <div className="grid grid-cols-3 gap-1">
               {(['compact', 'normal', 'relaxed'] as LineHeight[]).map(lh => (
                 <button
@@ -692,8 +692,8 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
                   onClick={() => setLineHeight(lh)}
                   className={`py-1 px-1 rounded-md text-[10px] text-center border capitalize cursor-pointer ${
                     lineHeight === lh
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold'
-                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'border-primary bg-primary/15 text-primary font-semibold'
+                      : 'border-border bg-surface-subtle hover:bg-muted text-foreground'
                   }`}
                 >
                   {lh}
@@ -708,16 +708,16 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
       <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden relative">
         {/* Left Drawer: Table of Contents, Bookmarks, Metadata */}
         {isSidebarOpen && (
-          <aside className={`w-80 md:w-88 ${themeStyles.sidebarBg} flex flex-col shrink-0 z-20 shadow-xl overflow-hidden animate-in slide-in-from-left duration-200`}>
+          <aside className={`w-80 md:w-88 ${themeStyles.sidebarBg} border-r border-border flex flex-col shrink-0 z-20 overflow-hidden animate-in slide-in-from-left duration-200`}>
             {/* Sidebar Header */}
             <div className="p-3 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
               <span className="font-semibold text-xs flex items-center gap-1.5">
-                <ListOrdered className="w-4 h-4 text-blue-500" />
+                <ListOrdered className="w-4 h-4 text-primary" />
                 Table of Contents
               </span>
               <button
                 onClick={() => setIsSidebarOpen(false)}
-                className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -730,19 +730,19 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
                   <img
                     src={book.metadata.coverUrl || undefined}
                     alt="Cover"
-                    className="w-12 h-16 object-cover rounded-md shadow-xs border border-black/10 shrink-0"
+                    className="w-12 h-16 object-cover rounded-md border border-black/10 shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-16 bg-blue-600/20 text-blue-600 dark:text-blue-400 rounded-md border border-blue-500/30 flex items-center justify-center shrink-0">
+                  <div className="w-12 h-16 bg-primary/15 text-primary rounded-md border border-primary/30 flex items-center justify-center shrink-0">
                     <BookOpen className="w-5 h-5" />
                   </div>
                 )}
                 <div className="min-w-0">
-                  <h2 className="font-bold text-xs truncate leading-snug">{book.metadata.title}</h2>
+                  <h2 className="font-semibold text-xs truncate leading-snug">{book.metadata.title}</h2>
                   <p className="text-[11px] opacity-75 truncate">{book.metadata.creator}</p>
-                  <div className="mt-1 flex items-center gap-2 text-[10px] opacity-60 font-mono">
+                  <div className="mt-1 flex items-center gap-2 text-[10px] opacity-60 font-mono tabular-nums">
                     <span>{book.metadata.totalWords.toLocaleString()} words</span>
-                    <span>•</span>
+                    <span>&bull;</span>
                     <span>~{book.metadata.readingTimeMin} min</span>
                   </div>
                 </div>
@@ -756,7 +756,7 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({ arrayBuffer, textConte
                   placeholder="Search in book..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-900 border border-black/10 dark:border-white/10 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full pl-8 pr-3 py-1.5 bg-background border border-border rounded-md text-xs text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
             </div>

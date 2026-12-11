@@ -58,7 +58,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Code / Syntax Highlighter',
     description: 'Interactive editor with syntax coloring, line height, Prettier formatting & ligatures',
     icon: Code,
-    color: 'text-indigo-500',
+    color: 'text-primary',
     categoryGroup: 'Code & Web',
     supportedExtensions: ['js', 'jsx', 'ts', 'tsx', 'py', 'rs', 'go', 'cpp', 'c', 'h', 'cs', 'java', 'html', 'css', 'scss', 'json', 'yaml', 'yml', 'toml', 'sh', 'sql', 'md', 'env'],
     keywords: ['editor', 'syntax', 'programming', 'developer', 'source', 'script', 'highlight']
@@ -172,7 +172,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Document & E-Book Reader',
     description: 'Comfortable typography reader with font scaling, chapters, and reading stats',
     icon: BookOpen,
-    color: 'text-indigo-500',
+    color: 'text-orange-500',
     categoryGroup: 'Documents & Media',
     supportedExtensions: ['epub', 'rtf'],
     keywords: ['book', 'reading', 'epub', 'novel', 'literature']
@@ -182,7 +182,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Image & EXIF Inspector',
     description: 'Zoom, pan, rotation, metadata, dimensions, and color palette inspection',
     icon: ImageIcon,
-    color: 'text-pink-500',
+    color: 'text-sky-500',
     categoryGroup: 'Documents & Media',
     supportedExtensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg', 'tiff', 'avif'],
     keywords: ['picture', 'photo', 'graphic', 'exif', 'dimensions', 'pixels']
@@ -192,7 +192,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Cinema Video Player Studio',
     description: 'Hardware-accelerated cinema player with full-screen edge-to-edge mode, stream inspector & speeds',
     icon: Video,
-    color: 'text-purple-500',
+    color: 'text-primary',
     categoryGroup: 'Documents & Media',
     supportedExtensions: ['mp4', 'webm', 'mov', 'mkv', 'avi', 'wmv', 'flv', 'm4v', '3gp', 'ts', 'mts', 'ogv', 'vob'],
     keywords: ['movie', 'clip', 'video', 'player', 'media', 'mp4', 'mkv', 'matroska', 'cinema', 'stream']
@@ -202,7 +202,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Studio Audio Player & Turntable',
     description: 'Interactive vinyl turntable, waveform visualizer, 24-bit lossless FLAC inspector, and timeline scrubber',
     icon: Music,
-    color: 'text-violet-500',
+    color: 'text-emerald-500',
     categoryGroup: 'Documents & Media',
     supportedExtensions: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus', 'wma', 'aiff', 'alac', 'ac3', 'ape', 'mid', 'midi'],
     keywords: ['sound', 'song', 'music', 'track', 'audio', 'waveform', 'lossless', 'flac', 'opus', 'hi-res', 'turntable']
@@ -234,7 +234,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Hex / Byte Inspector',
     description: 'Raw memory byte inspector with 16-column grid, ASCII pane and offset navigation',
     icon: Binary,
-    color: 'text-purple-500',
+    color: 'text-cyan-500',
     categoryGroup: 'Low-Level & System',
     supportedExtensions: ['*'],
     keywords: ['raw', 'bytes', 'memory', 'binary', 'dump', 'offset', 'ascii', 'low-level']
@@ -244,7 +244,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Binary & DLL PE Inspector',
     description: 'Deep header analysis, PE sections, architecture (x86/x64), and symbol scanner',
     icon: Cpu,
-    color: 'text-purple-500',
+    color: 'text-amber-500',
     categoryGroup: 'Low-Level & System',
     supportedExtensions: ['exe', 'dll', 'so', 'dylib', 'wasm', 'bin', 'class', 'elf', 'sys', 'o', 'obj'],
     keywords: ['executable', 'pe', 'coff', 'elf', 'mach-o', 'headers', 'sections', 'symbols']
@@ -254,7 +254,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Font & Glyph Specimen',
     description: 'Interactive font specimen waterfall, full Unicode glyph grid, and size controls',
     icon: Type,
-    color: 'text-pink-500',
+    color: 'text-sky-500',
     categoryGroup: 'Low-Level & System',
     supportedExtensions: ['ttf', 'otf', 'woff', 'woff2'],
     keywords: ['font', 'typeface', 'glyphs', 'unicode', 'typography', 'waterfall']
@@ -284,7 +284,7 @@ export const READER_OPTIONS: ReaderOption[] = [
     label: 'Plain Text Viewer',
     description: 'Clean line-numbered text reader with line wrapping, word count and quick search',
     icon: FileCheck,
-    color: 'text-slate-400',
+    color: 'text-muted-foreground',
     categoryGroup: 'Low-Level & System',
     supportedExtensions: ['txt', 'text', 'env', 'ini', 'conf', 'cfg'],
     keywords: ['raw', 'text', 'plain', 'lines', 'notes', 'ascii']
@@ -305,9 +305,9 @@ export function getIntelligentQuickReaders(tab: TabFile): QuickChip[] {
   const text = tab.textContent;
 
   const chipTree: QuickChip = { id: 'json', label: 'Tree', tooltip: 'View as Interactive Data / Node Tree', icon: Layers, color: 'text-blue-500' };
-  const chipCode: QuickChip = { id: 'code', label: 'Code', tooltip: 'View in Interactive Code Editor & Syntax Highlighter', icon: Code, color: 'text-indigo-500' };
-  const chipText: QuickChip = { id: 'text', label: 'Text', tooltip: 'View as Plain Text', icon: FileCheck, color: 'text-slate-400' };
-  const chipHex: QuickChip = { id: 'hex', label: 'Hex', tooltip: 'Inspect Raw Memory Bytes & Offsets', icon: Binary, color: 'text-purple-500' };
+  const chipCode: QuickChip = { id: 'code', label: 'Code', tooltip: 'View in Interactive Code Editor & Syntax Highlighter', icon: Code, color: 'text-primary' };
+  const chipText: QuickChip = { id: 'text', label: 'Text', tooltip: 'View as Plain Text', icon: FileCheck, color: 'text-muted-foreground' };
+  const chipHex: QuickChip = { id: 'hex', label: 'Hex', tooltip: 'Inspect Raw Memory Bytes & Offsets', icon: Binary, color: 'text-cyan-500' };
   const chipPreview: QuickChip = { id: 'html', label: 'Preview', tooltip: 'Live HTML & Web Sandbox Preview', icon: Globe, color: 'text-blue-500' };
   const chipMarkdown: QuickChip = { id: 'markdown', label: 'Markdown', tooltip: 'Rendered Markdown Formatter', icon: FileText, color: 'text-emerald-500' };
   const chipMap: QuickChip = { id: 'geojson', label: 'Map', tooltip: 'Interactive Spatial GeoJSON Map', icon: MapPin, color: 'text-rose-500' };
@@ -317,15 +317,15 @@ export function getIntelligentQuickReaders(tab: TabFile): QuickChip[] {
   const chipLog: QuickChip = { id: 'log', label: 'Log Analyzer', tooltip: 'Log Severity & Timestamp Analyzer', icon: Terminal, color: 'text-amber-500' };
   const chipCaptions: QuickChip = { id: 'subtitle', label: 'Captions', tooltip: 'Dialogue Cues & Subtitles', icon: Captions, color: 'text-cyan-500' };
   const chipCertificate: QuickChip = { id: 'certificate', label: 'Certificate', tooltip: 'X.509 Certificate Inspector', icon: ShieldCheck, color: 'text-emerald-500' };
-  const chipBinary: QuickChip = { id: 'binary', label: 'PE Inspector', tooltip: 'Executable Headers & Sections Inspector', icon: Cpu, color: 'text-purple-500' };
-  const chipFont: QuickChip = { id: 'font', label: 'Specimen', tooltip: 'Font Specimen & Glyphs Waterfall', icon: Type, color: 'text-pink-500' };
-  const chipImage: QuickChip = { id: 'image', label: 'Image', tooltip: 'Image & EXIF Inspector', icon: ImageIcon, color: 'text-pink-500' };
-  const chipMedia: QuickChip = { id: 'video', label: 'Media', tooltip: 'Audio / Video Studio Player', icon: Video, color: 'text-purple-500' };
+  const chipBinary: QuickChip = { id: 'binary', label: 'PE Inspector', tooltip: 'Executable Headers & Sections Inspector', icon: Cpu, color: 'text-amber-500' };
+  const chipFont: QuickChip = { id: 'font', label: 'Specimen', tooltip: 'Font Specimen & Glyphs Waterfall', icon: Type, color: 'text-sky-500' };
+  const chipImage: QuickChip = { id: 'image', label: 'Image', tooltip: 'Image & EXIF Inspector', icon: ImageIcon, color: 'text-sky-500' };
+  const chipMedia: QuickChip = { id: 'video', label: 'Media', tooltip: 'Audio / Video Studio Player', icon: Video, color: 'text-primary' };
   const chipArchive: QuickChip = { id: 'archive', label: 'Archive', tooltip: 'Compressed Zip Directory Explorer', icon: Archive, color: 'text-amber-500' };
   const chipDocx: QuickChip = { id: 'docx', label: 'Document', tooltip: 'Word Document Reader', icon: FileText, color: 'text-blue-500' };
   const chipPptx: QuickChip = { id: 'pptx', label: 'Slides', tooltip: 'Slide Deck Presentation', icon: Presentation, color: 'text-amber-500' };
   const chipPdf: QuickChip = { id: 'pdf', label: 'PDF', tooltip: 'Vector PDF Document Reader', icon: FileText, color: 'text-rose-500' };
-  const chipEbook: QuickChip = { id: 'ebook', label: 'E-Book', tooltip: 'Typography E-Book Reader', icon: BookOpen, color: 'text-indigo-500' };
+  const chipEbook: QuickChip = { id: 'ebook', label: 'E-Book', tooltip: 'Typography E-Book Reader', icon: BookOpen, color: 'text-orange-500' };
 
   if (['geojson', 'topojson'].includes(ext) || cat === 'geojson') {
     return [chipMap, chipTree, chipCode, chipText, chipHex];
@@ -487,8 +487,8 @@ export const ReaderSwitcher: React.FC<ReaderSwitcherProps> = ({ activeTab, onSel
   const recommendedIds = useMemo(() => new Set(quickChips.map(c => c.id)), [quickChips]);
 
   return (
-    <div className="flex items-center gap-1.5 relative select-none" ref={dropdownRef}>
-      {/* Intelligent Quick Switcher Chips - Apple Segmented Control */}
+    <div className="flex items-center gap-1 relative select-none" ref={dropdownRef}>
+      {/* Unified Quick Switcher Segmented Control */}
       {quickChips.length > 1 && (
         <div
           className="apple-segmented-track hidden sm:inline-flex"
@@ -501,13 +501,14 @@ export const ReaderSwitcher: React.FC<ReaderSwitcherProps> = ({ activeTab, onSel
             return (
               <button
                 key={chip.id}
+                type="button"
                 onClick={() => onSelectReader(chip.id)}
                 title={chip.tooltip}
                 className={`apple-segmented-item flex items-center gap-1.5 ${
                   isSelected ? 'apple-segmented-item-active' : ''
                 }`}
               >
-                <ChipIcon className={`w-3.5 h-3.5 ${chip.color}`} />
+                <ChipIcon className={`w-3 h-3 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
                 <span>{chip.label}</span>
               </button>
             );
@@ -515,31 +516,37 @@ export const ReaderSwitcher: React.FC<ReaderSwitcherProps> = ({ activeTab, onSel
         </div>
       )}
 
-      {/* Main View Dropdown Trigger */}
+      {/* Compact Engine Selector Trigger */}
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
         onClick={() => setIsOpen(!isOpen)}
-        className="gap-1.5 h-7.5 text-xs font-medium border-border"
-        title="Browse & switch rendering engine for this document"
+        className={`h-7 text-xs font-medium text-muted-foreground hover:text-foreground border border-border bg-surface-subtle ${
+          quickChips.length > 1 ? 'px-2 gap-1' : 'px-2.5 gap-1.5'
+        }`}
+        title={`Rendering engine: ${activeOption.label}. Click to switch.`}
         aria-expanded={isOpen}
+        aria-label="Switch rendering engine"
       >
-        <span className="text-muted-foreground text-[11px] hidden xs:inline">Engine:</span>
-        <ActiveIcon className={`w-3.5 h-3.5 ${activeOption.color}`} />
-        <span className="font-medium max-w-[100px] truncate">{activeOption.label.split('/')[0].trim()}</span>
-        <ChevronDown className={`w-3 h-3 text-muted-foreground transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
+        <span className={`items-center gap-1.5 ${quickChips.length > 1 ? 'inline-flex sm:hidden' : 'inline-flex'}`}>
+          <ActiveIcon className="w-3.5 h-3.5 text-primary" />
+          <span className="font-medium max-w-[120px] truncate text-foreground">
+            {activeOption.label.split('/')[0].trim()}
+          </span>
+        </span>
+        <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
       </Button>
 
-      {/* Search-Enabled Dropdown Menu - Apple Solid Popover */}
+      {/* Search-Enabled Dropdown Menu */}
       {isOpen && (
         <div
-          className="absolute right-0 top-full mt-1.5 w-80 max-h-[460px] flex flex-col bg-popover text-popover-foreground border border-border rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.18)] z-50 p-1.5 animate-in fade-in zoom-in-95 duration-100"
+          className="absolute left-0 top-full mt-1.5 w-80 max-h-[460px] flex flex-col bg-popover text-popover-foreground border border-border rounded-lg shadow-[0_14px_36px_rgba(0,0,0,0.2)] z-50 p-1.5 animate-in fade-in zoom-in-95 duration-100"
           style={{ zIndex: 9999 }}
         >
           {/* Header & Active File Tag */}
           <div className="px-3 py-2 border-b border-border flex items-center justify-between text-xs">
-            <span className="font-semibold text-foreground flex items-center gap-1.5">
-              <span>Rendering Engines</span>
+            <span className="font-semibold text-foreground">
+              Rendering Engines
             </span>
             <span className="font-mono text-[11px] text-muted-foreground uppercase">
               .{activeTab.extension || 'file'}
@@ -555,8 +562,8 @@ export const ReaderSwitcher: React.FC<ReaderSwitcherProps> = ({ activeTab, onSel
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search reader engines (JSON, Hex, DBF, SQL...)"
-                className="w-full bg-muted/60 border border-input text-foreground text-xs pl-8 pr-7 py-1.5 rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-colors"
+                placeholder="Search reader engines (JSON, Hex, SQL...)"
+                className="w-full bg-surface-subtle border border-input text-foreground text-xs pl-8 pr-7 py-1.5 rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-colors"
               />
               {searchQuery && (
                 <button
@@ -572,10 +579,10 @@ export const ReaderSwitcher: React.FC<ReaderSwitcherProps> = ({ activeTab, onSel
 
           {/* Scrollable Readers List */}
           <ScrollArea className="max-h-72 p-1">
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {filteredReaders.length === 0 ? (
                 <div className="text-center py-6 px-3 text-muted-foreground space-y-2">
-                  <Search className="w-6 h-6 mx-auto opacity-50" />
+                  <Search className="w-5 h-5 mx-auto opacity-50" />
                   <p className="text-xs">No reader matches &ldquo;{searchQuery}&rdquo;</p>
                   <button
                     onClick={() => setSearchQuery('')}
@@ -597,32 +604,27 @@ export const ReaderSwitcher: React.FC<ReaderSwitcherProps> = ({ activeTab, onSel
                         onSelectReader(opt.id);
                         setIsOpen(false);
                       }}
-                      className={`w-full flex items-start gap-2.5 p-2 rounded-lg text-left transition-all cursor-pointer ${
+                      className={`w-full flex items-start gap-2.5 p-2 rounded-md text-left transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-accent text-accent-foreground font-semibold shadow-2xs'
+                          ? 'bg-accent text-accent-foreground'
                           : 'hover:bg-muted text-foreground'
                       }`}
                     >
-                      <div className={`p-1.5 rounded-md mt-0.5 shrink-0 ${isSelected ? 'bg-primary/10' : 'bg-muted'}`}>
-                        <Icon className={`w-4 h-4 ${opt.color}`} />
+                      <div className={`p-1.5 rounded-md mt-0.5 shrink-0 ${isSelected ? 'bg-primary/10' : 'bg-surface-subtle'}`}>
+                        <Icon className={`w-3.5 h-3.5 ${opt.color}`} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className={`text-xs truncate ${isSelected ? 'font-bold text-foreground' : 'font-medium'}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`text-xs truncate ${isSelected ? 'font-semibold text-foreground' : 'font-medium'}`}>
                             {opt.label}
                           </span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {isRecommended && !isSelected && (
-                              <Badge variant="success" className="text-[9px] py-0 px-1.5">
-                                Suggested
-                              </Badge>
-                            )}
-                            {isSelected && (
-                              <Badge variant="default" className="text-[9px] py-0 px-1.5 font-bold">
-                                Active
-                              </Badge>
-                            )}
-                          </div>
+                          <span className="text-[10px] font-mono shrink-0">
+                            {isSelected ? (
+                              <span className="text-primary font-semibold">Active</span>
+                            ) : isRecommended ? (
+                              <span className="text-emerald-600 dark:text-emerald-400">Suggested</span>
+                            ) : null}
+                          </span>
                         </div>
                         <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2 mt-0.5">
                           {opt.description}
@@ -636,9 +638,9 @@ export const ReaderSwitcher: React.FC<ReaderSwitcherProps> = ({ activeTab, onSel
           </ScrollArea>
 
           {/* Footer note with keyboard shortcut */}
-          <div className="px-3 py-1.5 bg-muted/40 border-t border-border text-[10px] text-muted-foreground flex items-center justify-between">
-            <span>Press <kbd className="px-1 py-0.5 bg-background rounded border border-border font-mono text-[9px]">Esc</kbd> to close</span>
-            <span className="font-medium text-foreground">{filteredReaders.length} results</span>
+          <div className="px-3 py-1.5 bg-surface-subtle border-t border-border text-[10px] text-muted-foreground flex items-center justify-between">
+            <span>Press Esc to close</span>
+            <span className="font-mono tabular-nums text-foreground">{filteredReaders.length} engines</span>
           </div>
         </div>
       )}

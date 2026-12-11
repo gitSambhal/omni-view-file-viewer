@@ -44,6 +44,7 @@ export interface FileMetadata {
 export interface TabFile {
   id: string;
   name: string;
+  relativePath?: string;
   size: number;
   type: string;
   lastModified: number;
@@ -60,12 +61,20 @@ export interface TabFile {
   objectUrl?: string;
   sourceUrl?: string; // Originating remote URL if opened from URL
 
-  // Live Sync state
+  // Live Sync & Lazy Hydration state
   liveSyncActive: boolean;
   lastSyncedAt?: number;
   syncCount?: number;
   hasUnsavedChanges?: boolean;
   syncStatus: 'synced' | 'syncing' | 'modified_external' | 'paused' | 'error';
+  isHydrated?: boolean;
+  isLoadingContent?: boolean;
+  isPartialPreview?: boolean;
+  bypassSizeLimit?: boolean;
+  diskStreamOffset?: number;
+  diskStreamEndOffset?: number;
+  diskStreamWindowBytes?: number;
+  loadError?: string;
   
   // View mode controls
   viewMode: 'preview' | 'raw' | 'hex' | 'table' | 'structure';

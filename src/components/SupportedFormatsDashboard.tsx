@@ -29,7 +29,6 @@ import {
   Search,
   ArrowRight,
   FolderOpen,
-  Sparkles,
   Zap,
   Terminal,
   X
@@ -284,7 +283,7 @@ export const FEATURED_FORMATS: SupportedFormatItem[] = [
     name: 'Universal Archive Suite',
     category: 'system',
     categoryLabel: 'System & Security',
-    highlight: 'ZIP, TAR, GZ, 7Z, RAR, CAB, DEB · Direct in-memory preview without extraction',
+    highlight: 'ZIP, TAR, GZ, 7Z, RAR, CAB, DEB · Direct preview without extraction',
     icon: Archive,
     iconColor: 'text-amber-500 dark:text-amber-400',
     iconBg: 'bg-amber-500/10'
@@ -396,7 +395,7 @@ export const SupportedFormatsDashboard: React.FC<SupportedFormatsDashboardProps>
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Processed 100% locally in-memory with syntax analysis, sandboxed runtimes, and low-level hex inspection.
+            Processed 100% locally in your browser with direct disk streaming, sandboxed runtimes, and hex inspection.
           </p>
         </div>
 
@@ -551,7 +550,7 @@ export const SupportedFormatsDashboard: React.FC<SupportedFormatsDashboardProps>
             onClick={onLoadSamples}
             className="inline-flex items-center gap-1 font-medium text-primary hover:underline cursor-pointer shrink-0 text-xs"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Zap className="w-3.5 h-3.5" />
             <span>Load Interactive Sample Pack</span>
           </button>
         )}

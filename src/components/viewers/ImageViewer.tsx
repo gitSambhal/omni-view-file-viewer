@@ -150,36 +150,39 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
   const hasMultipleMedia = allMediaTabs.length > 1;
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 min-w-0 bg-slate-900 dark:bg-slate-950 text-slate-100 overflow-hidden select-none transition-colors">
+    <div className="flex flex-col flex-1 h-full min-h-0 min-w-0 bg-background text-foreground overflow-hidden select-none transition-colors">
       {/* Image Header Controls */}
-      <div className="flex flex-wrap items-center justify-between p-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 gap-2 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-pink-600 dark:text-pink-400 bg-pink-500/10 px-2.5 py-1 rounded border border-pink-500/20">
-            <ImageIcon className="w-3.5 h-3.5" />
-            Image Studio
+      <div className="flex flex-wrap items-center justify-between px-3 py-1.5 bg-card border-b border-border gap-2 min-h-[38px]">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground whitespace-nowrap">
+            <ImageIcon className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span>Image Studio</span>
           </div>
           {dimensions && (
-            <span className="text-xs text-slate-500 font-mono hidden sm:inline">
-              {dimensions.width} × {dimensions.height} px
-            </span>
+            <>
+              <span className="text-border hidden sm:inline">·</span>
+              <span className="text-xs text-muted-foreground font-mono tabular-nums hidden sm:inline">
+                {dimensions.width} × {dimensions.height} px
+              </span>
+            </>
           )}
 
-          {/* Quick Arrow Key Navigation Pill if multiple media files exist */}
+          {/* Quick Arrow Key Navigation Switcher if multiple media files exist */}
           {hasMultipleMedia && onNavigateMedia && (
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">
+            <div className="flex items-center gap-1 bg-muted/80 px-1.5 py-0.5 rounded-md border border-border text-xs shrink-0">
               <button
                 onClick={() => onNavigateMedia('prev')}
-                className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded cursor-pointer"
+                className="p-1 hover:bg-card text-muted-foreground hover:text-foreground rounded transition-colors cursor-pointer"
                 title="Previous Media File (← Arrow Left)"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300 px-1">
+              <span className="font-mono tabular-nums text-[11px] font-medium text-foreground px-1">
                 {currentMediaIndex + 1} / {allMediaTabs.length}
               </span>
               <button
                 onClick={() => onNavigateMedia('next')}
-                className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded cursor-pointer"
+                className="p-1 hover:bg-card text-muted-foreground hover:text-foreground rounded transition-colors cursor-pointer"
                 title="Next Media File (→ Arrow Right)"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -188,36 +191,36 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {/* Launch Lightbox Gallery Mode */}
           {onOpenGalleryMode && (
             <button
               onClick={onOpenGalleryMode}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-pink-600/10 hover:bg-pink-600/20 text-pink-600 dark:text-pink-400 border border-pink-500/30 rounded text-xs font-medium cursor-pointer transition-colors"
+              className="flex items-center gap-1.5 px-2.5 h-7 bg-accent hover:bg-accent/80 text-accent-foreground border border-primary/25 rounded-md text-xs font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
               title="Open Dedicated Fullscreen Media Lightbox Studio"
             >
-              <Maximize2 className="w-3.5 h-3.5" />
+              <Maximize2 className="w-3.5 h-3.5 text-primary" />
               <span>Media Studio</span>
             </button>
           )}
 
           {/* Zoom controls */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-300 dark:border-slate-700 p-0.5">
+          <div className="flex items-center bg-muted/80 rounded-md border border-border p-0.5 shrink-0">
             <button
               onClick={() => setZoom(z => Math.max(10, z - 25))}
-              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-slate-700 dark:text-slate-300 cursor-pointer"
+              className="p-1 hover:bg-card rounded text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               title="Zoom Out"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
 
-            <span className="text-xs font-mono text-slate-800 dark:text-slate-200 w-12 text-center">
+            <span className="text-xs font-mono tabular-nums text-foreground w-12 text-center">
               {zoom}%
             </span>
 
             <button
               onClick={() => setZoom(z => Math.min(1000, z + 25))}
-              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-slate-700 dark:text-slate-300 cursor-pointer"
+              className="p-1 hover:bg-card rounded text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               title="Zoom In"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -227,62 +230,62 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
           {/* Rotate */}
           <button
             onClick={() => setRotation(r => (r + 90) % 360)}
-            className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-300 dark:border-slate-700 cursor-pointer transition-colors"
+            className="w-7 h-7 flex items-center justify-center bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground rounded-md border border-border cursor-pointer transition-colors"
             title="Rotate 90°"
           >
-            <RotateCw className="w-4 h-4" />
+            <RotateCw className="w-3.5 h-3.5" />
           </button>
 
           {/* Canvas Background toggle */}
           <button
             onClick={() => setBackground(b => (b === 'checker' ? 'dark' : b === 'dark' ? 'light' : 'checker'))}
-            className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-300 dark:border-slate-700 cursor-pointer transition-colors"
+            className="w-7 h-7 flex items-center justify-center bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground rounded-md border border-border cursor-pointer transition-colors"
             title="Change Canvas Background (Checkerboard / Dark / Light)"
           >
-            <Sun className="w-4 h-4" />
+            <Sun className="w-3.5 h-3.5" />
           </button>
 
           {/* Invert */}
           <button
             onClick={() => setInverted(!inverted)}
-            className={`p-1.5 rounded border transition-colors cursor-pointer ${
+            className={`w-7 h-7 flex items-center justify-center rounded-md border transition-colors cursor-pointer ${
               inverted
-                ? 'bg-pink-600 text-white border-pink-500'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-300 dark:border-slate-700'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-muted/80 text-muted-foreground hover:text-foreground hover:bg-muted border-border'
             }`}
             title="Invert Colors"
           >
-            <Sliders className="w-4 h-4" />
+            <Sliders className="w-3.5 h-3.5" />
           </button>
 
           {/* Metadata */}
           <button
             onClick={() => setShowMetadata(!showMetadata)}
-            className={`p-1.5 rounded border transition-colors cursor-pointer ${
+            className={`w-7 h-7 flex items-center justify-center rounded-md border transition-colors cursor-pointer ${
               showMetadata
-                ? 'bg-blue-600 text-white border-blue-500'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-300 dark:border-slate-700'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-muted/80 text-muted-foreground hover:text-foreground hover:bg-muted border-border'
             }`}
             title="Toggle Metadata Inspector"
           >
-            <Info className="w-4 h-4" />
+            <Info className="w-3.5 h-3.5" />
           </button>
 
           <button
             onClick={handleReset}
-            className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-300 dark:border-slate-700 cursor-pointer transition-colors"
+            className="w-7 h-7 flex items-center justify-center bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground rounded-md border border-border cursor-pointer transition-colors"
             title="Reset Zoom & Pan"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className="w-3.5 h-3.5" />
           </button>
 
           <a
             href={imgSrc}
             download={filename}
-            className="flex items-center gap-1.5 px-3 py-1 bg-pink-600 hover:bg-pink-500 text-white rounded text-xs font-medium transition-colors cursor-pointer shadow-sm"
+            className="flex items-center gap-1.5 px-2.5 h-7 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md text-xs font-medium transition-colors cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            Download
+            <span>Download</span>
           </a>
         </div>
       </div>
@@ -293,7 +296,7 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
         {hasMultipleMedia && onNavigateMedia && (
           <button
             onClick={() => onNavigateMedia('prev')}
-            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-slate-900/80 hover:bg-pink-600 text-slate-200 hover:text-white border border-slate-700 shadow-xl transition-all transform hover:scale-110 cursor-pointer"
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-lg bg-[#12151C]/90 hover:bg-primary text-zinc-200 hover:text-primary-foreground border border-white/15 transition-colors flex items-center justify-center cursor-pointer"
             title="Previous Media File (← Arrow Left)"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -309,10 +312,10 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
           onMouseLeave={handleMouseUp}
           className={`flex-1 flex items-center justify-center p-6 overflow-hidden cursor-grab active:cursor-grabbing relative ${
             background === 'checker'
-              ? 'bg-[radial-gradient(#94a3b8_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:16px_16px] bg-slate-100 dark:bg-slate-950'
+              ? 'bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px] bg-surface-subtle dark:bg-[#090B0F]'
               : background === 'light'
               ? 'bg-white'
-              : 'bg-slate-950'
+              : 'bg-[#090B0F]'
           }`}
         >
           {imgSrc ? (
@@ -329,21 +332,21 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
                 alt={filename}
                 onLoad={handleImageLoad}
                 draggable={false}
-                className="max-w-none rounded shadow-2xl pointer-events-none select-none"
+                className="max-w-none rounded border border-border/40 pointer-events-none select-none"
               />
             </div>
           ) : (
-            <div className="text-slate-500 text-xs">Loading image asset...</div>
+            <div className="text-muted-foreground text-xs">Loading image asset...</div>
           )}
 
           {/* Mouse Wheel Zoom & Keyboard Navigation Guide */}
-          <div className="absolute bottom-3 left-3 bg-[#1C1C1E] text-neutral-300 text-[11px] font-mono px-3 py-1.5 rounded-full border border-neutral-800 shadow-md flex items-center gap-1.5 pointer-events-none">
-            <Move className="w-3 h-3 text-pink-400" />
-            <span>Scroll Wheel Zoom • Drag Pan</span>
+          <div className="absolute bottom-3 left-3 bg-[#12151C]/95 text-zinc-300 text-[11px] font-mono px-2.5 py-1 rounded-md border border-white/10 flex items-center gap-1.5 pointer-events-none">
+            <Move className="w-3 h-3 text-primary" />
+            <span>Scroll Zoom · Drag Pan</span>
             {hasMultipleMedia && (
               <>
-                <span className="text-neutral-600">•</span>
-                <span className="text-pink-400 font-bold">← / → Arrow Keys</span>
+                <span className="text-zinc-600">·</span>
+                <span className="text-zinc-100 font-medium">← / → Navigate</span>
               </>
             )}
           </div>
@@ -353,7 +356,7 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
         {hasMultipleMedia && onNavigateMedia && (
           <button
             onClick={() => onNavigateMedia('next')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-slate-900/80 hover:bg-pink-600 text-slate-200 hover:text-white border border-slate-700 shadow-xl transition-all transform hover:scale-110 cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-lg bg-[#12151C]/90 hover:bg-primary text-zinc-200 hover:text-primary-foreground border border-white/15 transition-colors flex items-center justify-center cursor-pointer"
             title="Next Media File (→ Arrow Right)"
           >
             <ChevronRight className="w-5 h-5" />
@@ -362,40 +365,41 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
 
         {/* Metadata Inspector Sidebar */}
         {showMetadata && (
-          <div className="w-64 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-4 space-y-4 overflow-auto font-mono text-xs text-slate-700 dark:text-slate-300 shadow-xl shrink-0">
-            <h4 className="font-bold text-pink-600 dark:text-pink-400 flex items-center gap-2">
-              <Info className="w-4 h-4" /> Image Metadata
+          <div className="w-64 bg-card border-l border-border p-4 space-y-4 overflow-auto font-mono text-xs text-card-foreground shrink-0">
+            <h4 className="font-display font-semibold text-foreground flex items-center gap-2 text-xs">
+              <Info className="w-3.5 h-3.5 text-primary" />
+              <span>Image Metadata</span>
             </h4>
-            <div className="space-y-2">
-              <div className="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
-                <span className="text-slate-400">File Name:</span>
-                <span className="truncate max-w-[120px] font-semibold text-slate-800 dark:text-slate-200">{filename}</span>
+            <div className="space-y-2 tabular-nums">
+              <div className="flex justify-between border-b border-border pb-1.5 gap-2">
+                <span className="text-muted-foreground">File Name</span>
+                <span className="truncate max-w-[120px] font-medium text-foreground">{filename}</span>
               </div>
-              <div className="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
-                <span className="text-slate-400">Dimensions:</span>
-                <span className="text-slate-800 dark:text-slate-200">{dimensions ? `${dimensions.width} × ${dimensions.height}` : 'N/A'}</span>
+              <div className="flex justify-between border-b border-border pb-1.5 gap-2">
+                <span className="text-muted-foreground">Dimensions</span>
+                <span className="text-foreground">{dimensions ? `${dimensions.width} × ${dimensions.height}` : 'N/A'}</span>
               </div>
-              <div className="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
-                <span className="text-slate-400">Aspect Ratio:</span>
-                <span className="text-slate-800 dark:text-slate-200">
+              <div className="flex justify-between border-b border-border pb-1.5 gap-2">
+                <span className="text-muted-foreground">Aspect Ratio</span>
+                <span className="text-foreground">
                   {dimensions ? (dimensions.width / dimensions.height).toFixed(2) : 'N/A'}
                 </span>
               </div>
-              <div className="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
-                <span className="text-slate-400">File Size:</span>
-                <span className="text-slate-800 dark:text-slate-200">{formatFileSize(size)}</span>
+              <div className="flex justify-between border-b border-border pb-1.5 gap-2">
+                <span className="text-muted-foreground">File Size</span>
+                <span className="text-foreground">{formatFileSize(size)}</span>
               </div>
-              <div className="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
-                <span className="text-slate-400">Current Zoom:</span>
-                <span className="text-slate-800 dark:text-slate-200">{zoom}%</span>
+              <div className="flex justify-between border-b border-border pb-1.5 gap-2">
+                <span className="text-muted-foreground">Zoom</span>
+                <span className="text-foreground">{zoom}%</span>
               </div>
-              <div className="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
-                <span className="text-slate-400">Rotation:</span>
-                <span className="text-slate-800 dark:text-slate-200">{rotation}°</span>
+              <div className="flex justify-between border-b border-border pb-1.5 gap-2">
+                <span className="text-muted-foreground">Rotation</span>
+                <span className="text-foreground">{rotation}°</span>
               </div>
-              <div className="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
-                <span className="text-slate-400">Color Filter:</span>
-                <span className="text-slate-800 dark:text-slate-200">{inverted ? 'Inverted' : 'Normal'}</span>
+              <div className="flex justify-between border-b border-border pb-1.5 gap-2">
+                <span className="text-muted-foreground">Color Filter</span>
+                <span className="text-foreground">{inverted ? 'Inverted' : 'Normal'}</span>
               </div>
             </div>
           </div>

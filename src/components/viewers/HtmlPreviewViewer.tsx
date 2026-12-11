@@ -20,7 +20,6 @@ import {
   ChevronDown,
   ChevronRight,
   Layers,
-  Sparkles,
   Search,
   Eye,
   Columns
@@ -172,84 +171,72 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
   const handleOpenInNewTab = () => {
     const blob = new Blob([textContent], { type: 'text/html;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 min-w-0 bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden transition-colors">
-      {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between p-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 gap-2 shadow-xs shrink-0 select-none">
-        {/* Left: Title & Mode Switcher */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">
-            <Globe className="w-3.5 h-3.5" />
-            <span>HTML Live Preview Studio</span>
+    <div className="flex flex-col flex-1 h-full min-h-0 min-w-0 bg-background text-foreground overflow-hidden">
+      {/* Slim Top Toolbar */}
+      <div className="min-h-9 px-3 py-1 bg-background border-b border-border/60 flex flex-wrap items-center justify-between gap-2 shrink-0 select-none">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-foreground min-w-0">
+            <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span className="truncate">{filename}</span>
           </div>
 
-          {/* View Modes */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+          <div className="apple-segmented-track">
             <button
               onClick={() => setViewMode('preview')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                viewMode === 'preview'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              className={`apple-segmented-item flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                viewMode === 'preview' ? 'apple-segmented-item-active' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Live Preview</span>
+              <Eye className="w-3 h-3" />
+              <span>Preview</span>
             </button>
-
             <button
               onClick={() => setViewMode('split')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                viewMode === 'split'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              className={`apple-segmented-item flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                viewMode === 'split' ? 'apple-segmented-item-active' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Columns className="w-3.5 h-3.5" />
-              <span>Split View</span>
+              <Columns className="w-3 h-3" />
+              <span>Split</span>
             </button>
-
             <button
               onClick={() => setViewMode('code')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                viewMode === 'code'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              className={`apple-segmented-item flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                viewMode === 'code' ? 'apple-segmented-item-active' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Code className="w-3.5 h-3.5" />
+              <Code className="w-3 h-3" />
               <span>Source</span>
             </button>
-
             <button
               onClick={() => setViewMode('dom')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                viewMode === 'dom'
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              className={`apple-segmented-item flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                viewMode === 'dom' ? 'apple-segmented-item-active' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Layers className="w-3.5 h-3.5" />
-              <span>DOM Tree</span>
+              <Layers className="w-3 h-3" />
+              <span>DOM</span>
             </button>
           </div>
         </div>
 
-        {/* Right: Viewport, Console, Actions */}
-        <div className="flex items-center gap-2">
-          {/* Viewport Presets (only active when previewing) */}
+        <div className="flex items-center gap-1.5 shrink-0">
           {(viewMode === 'preview' || viewMode === 'split') && (
-            <div className="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+            <div className="hidden sm:flex items-center bg-background p-0.5 rounded-md border border-border">
               <button
                 onClick={() => setViewport('responsive')}
                 title="Desktop 100% Width"
-                className={`p-1 rounded-md transition-colors cursor-pointer ${
-                  viewport === 'responsive'
-                    ? 'bg-slate-200 dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-bold'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                className={`p-1 rounded-sm transition-colors cursor-pointer ${
+                  viewport === 'responsive' ? 'bg-muted text-primary' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Monitor className="w-3.5 h-3.5" />
@@ -257,10 +244,8 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
               <button
                 onClick={() => setViewport('tablet')}
                 title="Tablet 768px View"
-                className={`p-1 rounded-md transition-colors cursor-pointer ${
-                  viewport === 'tablet'
-                    ? 'bg-slate-200 dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-bold'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                className={`p-1 rounded-sm transition-colors cursor-pointer ${
+                  viewport === 'tablet' ? 'bg-muted text-primary' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Tablet className="w-3.5 h-3.5" />
@@ -268,10 +253,8 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
               <button
                 onClick={() => setViewport('mobile')}
                 title="Mobile 375px View"
-                className={`p-1 rounded-md transition-colors cursor-pointer ${
-                  viewport === 'mobile'
-                    ? 'bg-slate-200 dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-bold'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                className={`p-1 rounded-sm transition-colors cursor-pointer ${
+                  viewport === 'mobile' ? 'bg-muted text-primary' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
@@ -279,61 +262,60 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
             </div>
           )}
 
-          {/* Console Drawer Toggle */}
           <button
             onClick={() => setIsConsoleOpen(!isConsoleOpen)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-              isConsoleOpen || consoleLogs.some(l => l.type === 'error')
-                ? 'bg-slate-800 text-emerald-400 border-emerald-500/40 shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200'
+            className={`h-6.5 flex items-center gap-1.5 px-2 rounded-md text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+              isConsoleOpen || consoleLogs.some((l) => l.type === 'error')
+                ? 'bg-primary/10 text-primary border-primary/30'
+                : 'bg-background text-muted-foreground border-border hover:text-foreground hover:bg-muted'
             }`}
-            title="Toggle Live Console Log Inspector"
+            title="Toggle Console Log Inspector"
           >
             <Terminal className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Console</span>
             {consoleLogs.length > 0 && (
-              <span className={`text-[10px] px-1 rounded-full font-mono ${
-                consoleLogs.some(l => l.type === 'error') ? 'bg-red-500 text-white' : 'bg-slate-700 text-slate-300'
-              }`}>
+              <span
+                className={`text-[10px] px-1 rounded-sm font-mono tabular-nums ${
+                  consoleLogs.some((l) => l.type === 'error')
+                    ? 'bg-red-500 text-white'
+                    : 'bg-muted text-foreground'
+                }`}
+              >
                 {consoleLogs.length}
               </span>
             )}
           </button>
 
-          {/* Refresh iframe button */}
           <button
             onClick={() => {
-              setReloadKey(k => k + 1);
+              setReloadKey((k) => k + 1);
               setConsoleLogs([]);
             }}
-            title="Reload Preview Frame"
-            className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+            title="Reload Preview"
+            className="h-6.5 w-6.5 flex items-center justify-center bg-background hover:bg-muted text-muted-foreground hover:text-foreground rounded-md border border-border transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
 
-          {/* Open in isolated new browser tab */}
           <button
             onClick={handleOpenInNewTab}
-            title="Open preview in full new browser tab"
-            className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+            title="Open in New Tab"
+            className="h-6.5 w-6.5 flex items-center justify-center bg-background hover:bg-muted text-muted-foreground hover:text-foreground rounded-md border border-border transition-colors cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
 
-          {/* Copy HTML */}
           <button
             onClick={handleCopyHtml}
-            className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+            className="h-6.5 flex items-center gap-1 bg-background hover:bg-muted text-foreground px-2 rounded-md text-xs font-medium border border-border transition-colors cursor-pointer whitespace-nowrap"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
           </button>
 
-          {/* Download */}
           <button
             onClick={handleDownload}
-            className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+            className="h-6.5 w-6.5 flex items-center justify-center bg-background hover:bg-muted text-muted-foreground hover:text-foreground rounded-md border border-border transition-colors cursor-pointer"
             title="Download HTML"
           >
             <Download className="w-3.5 h-3.5" />
@@ -342,12 +324,11 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
       </div>
 
       {/* Main Canvas Area */}
-      <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden relative">
-        {/* VIEW MODE: Live Preview */}
+      <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden relative bg-background">
         {viewMode === 'preview' && (
-          <div className="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 min-h-0 min-w-0 overflow-auto bg-slate-200 dark:bg-slate-950">
+          <div className="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 min-h-0 min-w-0 overflow-auto bg-surface-subtle">
             <div
-              className={`h-full transition-all duration-300 flex flex-col bg-white rounded-xl shadow-2xl overflow-hidden border border-slate-300 dark:border-slate-800 ${
+              className={`h-full transition-all duration-200 flex flex-col bg-white rounded-lg overflow-hidden border border-border ${
                 viewport === 'mobile'
                   ? 'w-[375px] max-h-[720px]'
                   : viewport === 'tablet'
@@ -355,11 +336,10 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
                   : 'w-full'
               }`}
             >
-              {/* Virtual Device Title Bar for Mobile/Tablet */}
               {viewport !== 'responsive' && (
-                <div className="px-3 py-1.5 bg-slate-800 text-slate-300 text-[10px] font-mono flex items-center justify-between select-none shrink-0 border-b border-slate-700">
-                  <span>{viewport === 'mobile' ? 'Mobile Viewport (375px)' : 'Tablet Viewport (768px)'}</span>
-                  <span className="text-slate-400">Isolated Sandbox</span>
+                <div className="px-3 py-1 bg-surface-subtle text-muted-foreground text-[10px] font-mono tabular-nums flex items-center justify-between select-none shrink-0 border-b border-border">
+                  <span>{viewport === 'mobile' ? 'Mobile (375px)' : 'Tablet (768px)'}</span>
+                  <span>Sandboxed Frame</span>
                 </div>
               )}
 
@@ -375,20 +355,17 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
           </div>
         )}
 
-        {/* VIEW MODE: Split View (Code on Left, Preview on Right) */}
         {viewMode === 'split' && (
           <div className="flex-1 flex flex-col md:flex-row min-h-0 min-w-0 overflow-hidden">
-            {/* Left: Code Pane */}
-            <div className="w-full md:w-1/2 h-1/2 md:h-full border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 overflow-auto bg-[#282c34] p-4 text-xs font-mono">
+            <div className="w-full md:w-1/2 h-1/2 md:h-full border-b md:border-b-0 md:border-r border-border overflow-auto bg-[#161A22] p-4 text-xs font-mono">
               <pre
-                className="hljs whitespace-pre-wrap leading-relaxed text-slate-100"
+                className="hljs whitespace-pre-wrap leading-relaxed text-slate-100 !bg-transparent"
                 dangerouslySetInnerHTML={{ __html: highlightedCode }}
               />
             </div>
 
-            {/* Right: Live Preview Pane */}
-            <div className="w-full md:w-1/2 h-1/2 md:h-full bg-slate-200 dark:bg-slate-950 p-2 overflow-hidden flex flex-col">
-              <div className="w-full h-full bg-white rounded-lg shadow border border-slate-300 dark:border-slate-800 overflow-hidden flex flex-col">
+            <div className="w-full md:w-1/2 h-1/2 md:h-full bg-surface-subtle p-2 overflow-hidden flex flex-col">
+              <div className="w-full h-full bg-white rounded-md border border-border overflow-hidden flex flex-col">
                 <iframe
                   key={reloadKey}
                   title="HTML Split Live Preview"
@@ -401,102 +378,99 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
           </div>
         )}
 
-        {/* VIEW MODE: Source Code View */}
         {viewMode === 'code' && (
-          <div className="flex-1 h-full min-h-0 overflow-auto bg-[#282c34] p-4 text-xs font-mono text-slate-100">
+          <div className="flex-1 h-full min-h-0 overflow-auto bg-[#161A22] p-4 sm:p-5 text-xs font-mono text-slate-100">
             <pre
-              className="hljs whitespace-pre-wrap leading-relaxed max-w-5xl mx-auto"
+              className="hljs whitespace-pre-wrap leading-relaxed max-w-5xl mx-auto !bg-transparent"
               dangerouslySetInnerHTML={{ __html: highlightedCode }}
             />
           </div>
         )}
 
-        {/* VIEW MODE: DOM Tree Inspector */}
         {viewMode === 'dom' && (
-          <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-white dark:bg-slate-900 p-4 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-background p-4 space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-border">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-blue-500" />
-                <span className="text-xs font-bold font-mono text-slate-800 dark:text-slate-200">
-                  DOM Element Hierarchy
-                </span>
+                <Layers className="w-3.5 h-3.5 text-primary" />
+                <span className="text-xs font-semibold text-foreground">DOM Element Hierarchy</span>
               </div>
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">
-                <Search className="w-3.5 h-3.5 text-slate-400 mr-1.5" />
+              <div className="flex items-center h-7 bg-surface-subtle px-2.5 rounded-md border border-border text-xs focus-within:border-primary/60">
+                <Search className="w-3 h-3 text-muted-foreground mr-1.5" />
                 <input
                   type="text"
                   placeholder="Filter tag or class..."
                   value={domSearchTerm}
-                  onChange={e => setDomSearchTerm(e.target.value)}
-                  className="bg-transparent text-slate-800 dark:text-slate-200 focus:outline-none w-36 text-xs"
+                  onChange={(e) => setDomSearchTerm(e.target.value)}
+                  className="bg-transparent text-foreground placeholder:text-muted-foreground/70 focus:outline-none w-36 text-xs font-mono"
                 />
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 font-mono text-xs space-y-1">
+            <div className="flex-1 overflow-auto bg-card p-3 rounded-lg border border-border font-mono text-xs space-y-0.5">
               {parsedDomTree ? (
                 <DomNodeItem node={parsedDomTree} searchTerm={domSearchTerm} />
               ) : (
-                <div className="text-slate-400">Could not parse DOM hierarchy.</div>
+                <div className="text-muted-foreground">Could not parse DOM hierarchy.</div>
               )}
             </div>
           </div>
         )}
 
-        {/* Collapsible Console Drawer */}
         {isConsoleOpen && (
-          <div className="absolute bottom-0 left-0 right-0 h-48 bg-slate-900 border-t border-slate-700 shadow-2xl flex flex-col z-30 animate-in slide-in-from-bottom duration-200 font-mono text-xs">
-            <div className="flex items-center justify-between px-3 py-1.5 bg-slate-950 border-b border-slate-800 select-none">
-              <div className="flex items-center gap-2">
-                <Terminal className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="font-bold text-slate-200 text-xs">Embedded Preview Console Logs</span>
-                <span className="text-[10px] text-slate-500">({consoleLogs.length} messages)</span>
+          <div className="absolute bottom-0 left-0 right-0 h-48 bg-card border-t border-border shadow-lg flex flex-col z-30 font-mono text-xs">
+            <div className="flex items-center justify-between px-3 py-1.5 bg-surface-subtle border-b border-border select-none">
+              <div className="flex items-center gap-2 tabular-nums">
+                <Terminal className="w-3.5 h-3.5 text-emerald-500" />
+                <span className="font-semibold text-foreground text-xs">Preview Console</span>
+                <span className="text-[11px] text-muted-foreground">({consoleLogs.length})</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setConsoleLogs([])}
-                  className="text-[11px] text-slate-400 hover:text-slate-200 px-2 py-0.5 rounded hover:bg-slate-800 cursor-pointer"
+                  className="text-[11px] text-muted-foreground hover:text-foreground px-2 py-0.5 rounded-sm hover:bg-muted cursor-pointer"
                 >
-                  Clear Console
+                  Clear
                 </button>
                 <button
                   onClick={() => setIsConsoleOpen(false)}
-                  className="text-slate-400 hover:text-slate-200 p-1 rounded hover:bg-slate-800 cursor-pointer"
+                  className="text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-sm hover:bg-muted cursor-pointer"
                 >
                   &times;
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2 space-y-1 bg-slate-900 text-slate-200">
+            <div className="flex-1 overflow-y-auto p-2 space-y-1 bg-background text-foreground">
               {consoleLogs.length > 0 ? (
-                consoleLogs.map(log => (
+                consoleLogs.map((log) => (
                   <div
                     key={log.id}
-                    className={`flex items-start gap-2 p-1 px-2 rounded text-[11px] font-mono leading-relaxed ${
+                    className={`flex items-start gap-2 p-1 px-2 rounded-sm text-[11px] font-mono leading-relaxed ${
                       log.type === 'error'
-                        ? 'bg-red-500/10 text-red-300 border border-red-500/20'
+                        ? 'bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/20'
                         : log.type === 'warn'
-                        ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
-                        : 'text-slate-300 hover:bg-slate-800/60'
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20'
+                        : 'hover:bg-muted/50'
                     }`}
                   >
-                    <span className="text-slate-500 text-[10px] shrink-0 font-sans">{log.timestamp}</span>
-                    <span className={`text-[10px] uppercase font-bold px-1 rounded shrink-0 ${
-                      log.type === 'error'
-                        ? 'bg-red-500/20 text-red-400'
-                        : log.type === 'warn'
-                        ? 'bg-amber-500/20 text-amber-400'
-                        : 'bg-emerald-500/20 text-emerald-400'
-                    }`}>
+                    <span className="text-muted-foreground text-[10px] shrink-0 tabular-nums">{log.timestamp}</span>
+                    <span
+                      className={`text-[10px] uppercase font-semibold px-1 rounded-sm shrink-0 ${
+                        log.type === 'error'
+                          ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+                          : log.type === 'warn'
+                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                          : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    >
                       {log.type}
                     </span>
                     <span className="whitespace-pre-wrap break-all">{log.message}</span>
                   </div>
                 ))
               ) : (
-                <div className="text-slate-500 italic p-2 text-center text-xs">
-                  No console messages captured yet. Run JavaScript in your HTML to see logs here.
+                <div className="text-muted-foreground italic p-4 text-center text-xs">
+                  No console messages captured yet.
                 </div>
               )}
             </div>
@@ -507,11 +481,10 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
   );
 };
 
-// Sub-component to render interactive recursive DOM tree
 const DomNodeItem: React.FC<{ node: Element; depth?: number; searchTerm?: string }> = ({
   node,
   depth = 0,
-  searchTerm = ''
+  searchTerm = '',
 }) => {
   const [isExpanded, setIsExpanded] = useState<boolean>(depth < 3);
 
@@ -523,44 +496,39 @@ const DomNodeItem: React.FC<{ node: Element; depth?: number; searchTerm?: string
   const classNames = node.className && typeof node.className === 'string' ? node.className.trim() : '';
   const idAttr = node.id || '';
 
-  const isMatch = searchTerm && (
-    tagName.includes(searchTerm.toLowerCase()) ||
-    classNames.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    idAttr.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const isMatch =
+    searchTerm &&
+    (tagName.includes(searchTerm.toLowerCase()) ||
+      classNames.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      idAttr.toLowerCase().includes(searchTerm.toLowerCase()));
 
   return (
-    <div className={`space-y-1 ${depth > 0 ? 'ml-4 pl-2 border-l border-slate-200 dark:border-slate-800' : ''}`}>
+    <div className={`space-y-0.5 ${depth > 0 ? 'ml-4 pl-2 border-l border-border' : ''}`}>
       <div
         onClick={() => hasChildren && setIsExpanded(!isExpanded)}
-        className={`flex items-center gap-1.5 py-0.5 px-1.5 rounded text-xs transition-colors cursor-pointer ${
-          isMatch ? 'bg-yellow-500/20 text-yellow-300 font-bold' : 'hover:bg-slate-200 dark:hover:bg-slate-800'
+        className={`flex items-center gap-1.5 py-0.5 px-1.5 rounded-sm text-xs transition-colors cursor-pointer ${
+          isMatch ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold' : 'hover:bg-muted/60'
         }`}
       >
         {hasChildren ? (
-          <span className="text-slate-400 text-[10px]">
+          <span className="text-muted-foreground text-[10px]">
             {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
           </span>
         ) : (
           <span className="w-3" />
         )}
 
-        <span className="text-purple-600 dark:text-purple-400 font-bold">&lt;{tagName}</span>
-
-        {idAttr && (
-          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">#{idAttr}</span>
-        )}
-
+        <span className="text-primary font-semibold">&lt;{tagName}</span>
+        {idAttr && <span className="text-emerald-600 dark:text-emerald-400 font-medium">#{idAttr}</span>}
         {classNames && (
-          <span className="text-blue-600 dark:text-blue-400 text-[11px] truncate max-w-[200px]">
+          <span className="text-sky-600 dark:text-sky-400 text-[11px] truncate max-w-[200px]">
             .{classNames.split(' ').join('.')}
           </span>
         )}
-
-        <span className="text-purple-600 dark:text-purple-400 font-bold">&gt;</span>
+        <span className="text-primary font-semibold">&gt;</span>
 
         {!hasChildren && node.textContent && (
-          <span className="text-slate-500 dark:text-slate-400 truncate max-w-[250px] text-[11px] italic ml-1">
+          <span className="text-muted-foreground truncate max-w-[250px] text-[11px] italic ml-1">
             "{node.textContent.trim().substring(0, 40)}"
           </span>
         )}

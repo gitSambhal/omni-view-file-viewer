@@ -1,7 +1,7 @@
 /**
  * @license Apache-2.0
  * Developer: Suhail Akhtar (https://suhail.top)
- * OmniView File Studio - Workspace Sidebar & File Explorer (shadcn/ui)
+ * OmniView File Studio - Editorial Binder Sidebar Explorer
  */
 
 import React, { useState, useMemo } from 'react';
@@ -23,25 +23,25 @@ import {
   MapPin,
   BookOpen,
   Binary,
-  Layers,
   X,
   Download,
   RefreshCw,
-  Sparkles,
+  BookOpenCheck,
   Link2,
   FolderOpen,
+  FolderTree,
   ChevronLeft,
   HardDrive,
   Code2,
   ClipboardPaste,
-  Upload
+  Home,
+  Columns2
 } from 'lucide-react';
 import { TabFile, FileCategory } from '../types/file';
+import { formatFileSize } from '../services/fileDetector';
 import { Button } from './ui/button';
-import { Badge } from './ui/badge';
 import { ScrollArea } from './ui/scroll-area';
 import { Input } from './ui/input';
-import { Separator } from './ui/separator';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,10 +56,13 @@ export interface SidebarProps {
   onToggleOpen: () => void;
   tabs: TabFile[];
   activeTabId: string | null;
+  splitTabId?: string | null;
   onSelectTab: (id: string) => void;
+  onOpenInSplitPane?: (id: string) => void;
   onCloseTab: (id: string) => void;
   onCloseAllTabs: () => void;
   onOpenFilePicker: () => void;
+  onOpenFolderPicker?: () => void;
   onLoadSampleFiles?: () => void;
   onOpenUrlModal: () => void;
   onOpenPasteModal?: () => void;
@@ -74,10 +77,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleOpen,
   tabs,
   activeTabId,
+  splitTabId,
   onSelectTab,
+  onOpenInSplitPane,
   onCloseTab,
   onCloseAllTabs,
   onOpenFilePicker,
+  onOpenFolderPicker,
   onLoadSampleFiles,
   onOpenUrlModal,
   onOpenPasteModal,
@@ -87,56 +93,48 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
 
-  const totalMemoryBytes = useMemo(() => {
+  const totalWorkspaceBytes = useMemo(() => {
     return tabs.reduce((acc, tab) => acc + (tab.size || 0), 0);
   }, [tabs]);
 
-  const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return '0 B';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
-  const getCategoryIcon = (category: FileCategory) => {
+  const getCategoryIcon = (category: FileCategory, isActive: boolean) => {
+    const cls = `w-3.5 h-3.5 shrink-0 ${isActive ? 'text-primary' : 'text-muted-foreground'}`;
     switch (category) {
       case 'pdf':
-        return <FileText className="w-3.5 h-3.5 text-red-500 shrink-0" />;
       case 'docx':
-        return <FileText className="w-3.5 h-3.5 text-blue-500 shrink-0" />;
+        return <FileText className={cls} />;
       case 'excel':
-        return <Table className="w-3.5 h-3.5 text-emerald-500 shrink-0" />;
+        return <Table className={cls} />;
       case 'pptx':
-        return <Presentation className="w-3.5 h-3.5 text-amber-500 shrink-0" />;
+        return <Presentation className={cls} />;
       case 'code':
-        return <Code className="w-3.5 h-3.5 text-cyan-500 shrink-0" />;
-      case 'markdown':
-        return <FileCode className="w-3.5 h-3.5 text-purple-500 shrink-0" />;
-      case 'database':
-        return <Database className="w-3.5 h-3.5 text-emerald-500 shrink-0" />;
-      case 'image':
-        return <ImageIcon className="w-3.5 h-3.5 text-pink-500 shrink-0" />;
-      case 'video':
-        return <Video className="w-3.5 h-3.5 text-purple-500 shrink-0" />;
-      case 'audio':
-        return <Music className="w-3.5 h-3.5 text-purple-500 shrink-0" />;
-      case 'archive':
-        return <Archive className="w-3.5 h-3.5 text-amber-500 shrink-0" />;
       case 'json':
-        return <Code className="w-3.5 h-3.5 text-blue-500 shrink-0" />;
+        return <Code className={cls} />;
+      case 'markdown':
+        return <FileCode className={cls} />;
+      case 'database':
+        return <Database className={cls} />;
+      case 'image':
+        return <ImageIcon className={cls} />;
+      case 'video':
+        return <Video className={cls} />;
+      case 'audio':
+        return <Music className={cls} />;
+      case 'archive':
+        return <Archive className={cls} />;
       case 'log':
-        return <Terminal className="w-3.5 h-3.5 text-amber-500 shrink-0" />;
+        return <Terminal className={cls} />;
       case 'subtitle':
-        return <Captions className="w-3.5 h-3.5 text-cyan-500 shrink-0" />;
+        return <Captions className={cls} />;
       case 'geojson':
-        return <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />;
+        return <MapPin className={cls} />;
       case 'ebook':
-        return <BookOpen className="w-3.5 h-3.5 text-orange-500 shrink-0" />;
+        return <BookOpen className={cls} />;
       case 'binary':
       case 'hex':
-        return <Binary className="w-3.5 h-3.5 text-muted-foreground shrink-0" />;
+        return <Binary className={cls} />;
       default:
-        return <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0" />;
+        return <FileText className={cls} />;
     }
   };
 
@@ -145,9 +143,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesName = tab.name.toLowerCase().includes(q);
+        const matchesPath = tab.relativePath?.toLowerCase().includes(q) || false;
         const matchesExt = tab.extension.toLowerCase().includes(q);
         const matchesCat = tab.category.toLowerCase().includes(q);
-        if (!matchesName && !matchesExt && !matchesCat) return false;
+        if (!matchesName && !matchesPath && !matchesExt && !matchesCat) return false;
       }
 
       if (categoryFilter === 'all') return true;
@@ -174,70 +173,90 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       id="workspace-sidebar"
-      className="w-64 sm:w-72 bg-card border-r border-border flex flex-col shrink-0 h-full select-none z-10 transition-colors text-card-foreground"
+      aria-label="Open Files Explorer"
+      className="w-60 lg:w-64 bg-surface-subtle border-r border-border flex flex-col shrink-0 h-full select-none z-10 transition-colors text-foreground"
     >
-      {/* Sidebar Header */}
-      <div className="h-11 px-3 border-b border-border flex items-center justify-between gap-2 font-sans">
-        <div className="flex items-center gap-2 min-w-0">
-          <Layers className="w-3.5 h-3.5 text-primary shrink-0" />
-          <h2 className="text-xs font-semibold tracking-tight text-foreground truncate">
+      {/* Explorer Header */}
+      <div className="h-11 px-3.5 border-b border-border flex items-center justify-between gap-2 font-sans shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h2 className="font-display text-xs font-semibold text-foreground truncate">
             Files
           </h2>
+          <span className="text-border" aria-hidden="true">·</span>
           <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
-            ({tabs.length})
+            {tabs.length}
           </span>
         </div>
 
-        <div className="flex items-center gap-1">
-          {/* New Item Dropdown */}
+        <div className="flex items-center gap-0.5">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => onSelectTab('welcome')}
+            className={activeTabId === 'welcome' || activeTabId === null ? 'text-primary bg-accent' : 'text-muted-foreground hover:text-foreground'}
+            title="Workbench Home"
+            aria-label="Workbench Home"
+          >
+            <Home className="w-3.5 h-3.5" />
+          </Button>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon-xs"
                 className="text-muted-foreground hover:text-foreground"
-                title="Add New File or Scratchpad"
+                title="Add File, Folder or Scratchpad"
+                aria-label="Add File, Folder or Scratchpad"
               >
                 <Plus className="w-3.5 h-3.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52 font-sans text-xs">
               <DropdownMenuItem onClick={onOpenFilePicker}>
-                <FolderOpen className="w-3.5 h-3.5 text-blue-500 mr-2" />
-                <span>Open Local File</span>
+                <FolderOpen className="w-3.5 h-3.5 text-muted-foreground mr-2" />
+                <span>Open Files</span>
               </DropdownMenuItem>
+              {onOpenFolderPicker && (
+                <DropdownMenuItem onClick={onOpenFolderPicker}>
+                  <FolderTree className="w-3.5 h-3.5 text-muted-foreground mr-2" />
+                  <span>Open Folder</span>
+                </DropdownMenuItem>
+              )}
               {onLoadSampleFiles && (
                 <DropdownMenuItem onClick={onLoadSampleFiles}>
-                  <Sparkles className="w-3.5 h-3.5 text-purple-500 mr-2" />
-                  <span>Open Sample Files</span>
+                  <BookOpenCheck className="w-3.5 h-3.5 text-muted-foreground mr-2" />
+                  <span>Load Sample Files</span>
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={onOpenUrlModal}>
-                <Link2 className="w-3.5 h-3.5 text-cyan-500 mr-2" />
+                <Link2 className="w-3.5 h-3.5 text-muted-foreground mr-2" />
                 <span>Open from URL</span>
               </DropdownMenuItem>
               {onOpenPasteModal && (
                 <DropdownMenuItem onClick={onOpenPasteModal}>
-                  <ClipboardPaste className="w-3.5 h-3.5 text-emerald-500 mr-2" />
+                  <ClipboardPaste className="w-3.5 h-3.5 text-muted-foreground mr-2" />
                   <span>Paste from Clipboard</span>
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs font-semibold">New Scratchpad</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                New Scratchpad
+              </DropdownMenuLabel>
               <DropdownMenuItem onClick={() => onNewScratchpad('ts')}>
-                <Code2 className="w-3.5 h-3.5 text-blue-500 mr-2" />
-                <span>TypeScript & NPM</span>
+                <Code2 className="w-3.5 h-3.5 text-muted-foreground mr-2" />
+                <span>TypeScript &amp; NPM</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onNewScratchpad('python')}>
-                <Terminal className="w-3.5 h-3.5 text-amber-500 mr-2" />
+                <Terminal className="w-3.5 h-3.5 text-muted-foreground mr-2" />
                 <span>Python 3.12 (Wasm)</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onNewScratchpad('sql')}>
-                <Database className="w-3.5 h-3.5 text-emerald-500 mr-2" />
+                <Database className="w-3.5 h-3.5 text-muted-foreground mr-2" />
                 <span>SQLite Query</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onNewScratchpad('markdown')}>
-                <FileText className="w-3.5 h-3.5 text-purple-500 mr-2" />
+                <FileText className="w-3.5 h-3.5 text-muted-foreground mr-2" />
                 <span>Markdown Notes</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -248,89 +267,88 @@ export const Sidebar: React.FC<SidebarProps> = ({
             size="icon-xs"
             onClick={onToggleOpen}
             className="text-muted-foreground hover:text-foreground"
-            title="Collapse Sidebar"
+            title="Collapse Sidebar (⌘B)"
+            aria-label="Collapse Sidebar"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </Button>
         </div>
       </div>
 
-      {/* Search & Category Filter */}
-      <div className="p-2 space-y-2 border-b border-border font-sans">
+      {/* Filter Search & Category Tabs */}
+      <div className="px-3 pt-2.5 pb-0 space-y-2 border-b border-border font-sans shrink-0">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3 h-3 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search workspace..."
-            className="h-8 pl-8 pr-7 text-xs bg-secondary/50 border border-border/70 rounded-md placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-primary"
+            placeholder="Filter open files"
+            aria-label="Filter open files"
+            className="h-7.5 pl-7 pr-6 text-xs bg-card border-border rounded-md"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded"
+              aria-label="Clear filter"
             >
               <X className="w-3 h-3" />
             </button>
           )}
         </div>
 
-        {/* Clean Segmented Filter Bar */}
-        <div className="flex items-center gap-1 p-0.5 bg-muted/60 rounded-md">
-          {(['all', 'documents', 'code', 'data', 'media'] as CategoryFilter[]).map(cat => (
-            <button
-              key={cat}
-              onClick={() => setCategoryFilter(cat)}
-              className={`flex-1 text-center py-1 text-[11px] font-medium rounded transition-all capitalize cursor-pointer ${
-                categoryFilter === cat
-                  ? 'bg-card text-foreground shadow-2xs font-semibold'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {cat === 'documents' ? 'docs' : cat}
-            </button>
-          ))}
+        <div className="flex items-center justify-between gap-1" role="tablist" aria-label="Filter files by type">
+          {(['all', 'documents', 'code', 'data', 'media'] as CategoryFilter[]).map(cat => {
+            const active = categoryFilter === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setCategoryFilter(cat)}
+                className={`flex-1 text-center py-1.5 text-[11px] font-medium border-b-2 transition-colors capitalize cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'border-primary text-foreground font-semibold'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {cat === 'documents' ? 'Docs' : cat}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Files List */}
+      {/* Open Files List */}
       <ScrollArea className="flex-1 p-2 font-sans">
-        <button
-          onClick={() => onSelectTab('welcome')}
-          className={`w-full flex items-center gap-2 px-2.5 py-1.5 mb-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-            activeTabId === 'welcome' || activeTabId === null
-              ? 'bg-secondary text-foreground font-semibold'
-              : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-          }`}
-        >
-          <Upload className="w-3.5 h-3.5 shrink-0 text-primary" />
-          <span>Overview / Drop Zone</span>
-        </button>
-
         {filteredTabs.length === 0 ? (
-          <div className="text-center py-8 px-3 text-muted-foreground text-xs space-y-3">
-            <p className="text-xs">{searchQuery ? 'No matching files' : 'No open files in workspace'}</p>
+          <div className="text-center py-10 px-3 text-muted-foreground text-xs space-y-3">
+            <p className="text-xs leading-relaxed">
+              {searchQuery ? 'No matching files found.' : 'No files open yet.'}
+            </p>
             {!searchQuery && (
               <div className="flex flex-col gap-1.5 pt-1">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={onOpenFilePicker}
-                  className="w-full text-xs h-7.5 gap-1.5 justify-center"
+                  className="w-full text-xs h-7.5 gap-1.5 justify-center whitespace-nowrap"
                 >
-                  <FolderOpen className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Open Local File</span>
+                  <FolderOpen className="w-3.5 h-3.5 text-primary" />
+                  <span>Open Files</span>
                 </Button>
                 {onLoadSampleFiles && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={onLoadSampleFiles}
-                    className="w-full text-xs h-7.5 gap-1.5 justify-center hover:bg-muted"
+                    className="w-full text-xs h-7.5 gap-1.5 justify-center whitespace-nowrap"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-primary" />
-                    <span>Open Sample Files</span>
+                    <BookOpenCheck className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Load Samples</span>
                   </Button>
                 )}
               </div>
@@ -340,63 +358,84 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="space-y-0.5">
             {filteredTabs.map(tab => {
               const isActive = tab.id === activeTabId;
+              const isSplit = tab.id === splitTabId;
+              const fullPath = tab.relativePath || tab.name;
+
               return (
                 <div
                   key={tab.id}
                   onClick={() => onSelectTab(tab.id)}
-                  className={`group flex items-center justify-between px-2.5 py-1.5 rounded-md cursor-pointer transition-colors ${
+                  title={`${fullPath} (${formatFileSize(tab.size)})`}
+                  className={`group flex items-center justify-between h-8.5 px-2.5 rounded-md cursor-pointer transition-all ${
                     isActive
-                      ? 'bg-secondary text-foreground font-medium border-l-2 border-primary pl-2'
-                      : 'hover:bg-secondary/50 text-foreground border-l-2 border-transparent pl-2'
+                      ? 'bg-card text-foreground border border-border shadow-[0_1px_2px_rgba(0,0,0,0.05)] font-medium'
+                      : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground border border-transparent'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0 pr-1">
-                    <span>
-                      {getCategoryIcon(tab.category)}
+                  <div className="flex items-center gap-2 min-w-0 pr-1.5">
+                    {getCategoryIcon(tab.category, isActive)}
+                    <span className="text-xs truncate">
+                      {tab.name}
                     </span>
-                    <div className="min-w-0">
-                      <p className={`text-xs truncate leading-tight ${isActive ? 'text-foreground font-semibold' : 'text-foreground'}`}>
-                        {tab.name}
-                      </p>
-                      <div className="flex items-center gap-1.5 text-[10px] mt-0.5 text-muted-foreground">
-                        <span className="font-mono tabular-nums">{formatFileSize(tab.size)}</span>
-                        {tab.liveSyncActive && (
-                          <span className="flex items-center gap-0.5 font-medium text-emerald-600 dark:text-emerald-400">
-                            <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-                            <span>Sync</span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    {tab.liveSyncActive && (
+                      <RefreshCw
+                        className={`w-2.5 h-2.5 text-emerald-500 shrink-0 ${tab.syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                        aria-label="Live Sync Active"
+                      />
+                    )}
+                    {isSplit && (
+                      <span className="text-[10px] font-mono text-primary shrink-0">
+                        Split
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {onDownloadTabFile && (
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
+                  <div className="flex items-center shrink-0">
+                    <span className="text-[11px] font-mono tabular-nums text-muted-foreground group-hover:hidden">
+                      {formatFileSize(tab.size)}
+                    </span>
+                    <div className="hidden group-hover:flex items-center gap-0.5">
+                      {onOpenInSplitPane && (
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            onOpenInSplitPane(tab.id);
+                          }}
+                          className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-muted cursor-pointer"
+                          title="Open in Split Pane"
+                          aria-label={`Open ${tab.name} in Split Pane`}
+                        >
+                          <Columns2 className="w-3 h-3" />
+                        </button>
+                      )}
+                      {onDownloadTabFile && (
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            onDownloadTabFile(tab.id);
+                          }}
+                          className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                          title="Download file"
+                          aria-label={`Download ${tab.name}`}
+                        >
+                          <Download className="w-3 h-3" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
                         onClick={e => {
                           e.stopPropagation();
-                          onDownloadTabFile(tab.id);
+                          onCloseTab(tab.id);
                         }}
-                        className={`rounded-full ${isActive ? 'hover:bg-primary-foreground/20 text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                        title="Download file"
+                        className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-muted cursor-pointer"
+                        title="Close file"
+                        aria-label={`Close ${tab.name}`}
                       >
-                        <Download className="w-3 h-3" />
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={e => {
-                        e.stopPropagation();
-                        onCloseTab(tab.id);
-                      }}
-                      className={`rounded-full ${isActive ? 'hover:bg-primary-foreground/20 text-primary-foreground' : 'text-muted-foreground hover:text-destructive'}`}
-                      title="Close file"
-                    >
-                      <X className="w-3 h-3" />
-                    </Button>
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -405,29 +444,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </ScrollArea>
 
-      <Separator />
-
-      {/* Footer Storage / Memory Usage */}
-      <div className="p-2.5 bg-muted/40 border-t border-border text-[11px] text-muted-foreground space-y-1.5 shrink-0">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1">
-            <HardDrive className="w-3 h-3 text-muted-foreground" />
-            <span>RAM Footprint:</span>
-          </span>
-          <span className="font-mono font-medium text-foreground">
-            {formatFileSize(totalMemoryBytes)}
-          </span>
-        </div>
+      {/* Quiet Workspace Summary Footer */}
+      <div className="h-7 px-3.5 border-t border-border text-[11px] text-muted-foreground flex items-center justify-between shrink-0">
+        <span className="flex items-center gap-1.5 font-mono tabular-nums">
+          <HardDrive className="w-3 h-3 opacity-70" />
+          <span>{formatFileSize(totalWorkspaceBytes)}</span>
+        </span>
 
         {tabs.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             onClick={onCloseAllTabs}
-            className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive h-7 text-xs font-medium"
+            className="text-[11px] text-muted-foreground hover:text-destructive transition-colors cursor-pointer font-medium"
           >
-            Close All Files
-          </Button>
+            Clear all
+          </button>
         )}
       </div>
     </aside>

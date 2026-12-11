@@ -1973,3 +1973,949 @@ function formatBytes(bytes: number): string {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
 }
+
+// ============================================================================
+// STREAMING FILE-SLICE ENGINE (Multi-GB ISO / UDF / VHD / ZIP support)
+// ============================================================================
+
+async function sliceFileBytes(file: File, offset: number, length: number): Promise<Uint8Array> {
+  if (offset < 0 || offset >= file.size || length <= 0) return new Uint8Array(0);
+  const end = Math.min(file.size, offset + length);
+  const buf = await file.slice(offset, end).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+function readUint32LE(b: Uint8Array, off: number): number {
+  return (b[off] | (b[off + 1] << 8) | (b[off + 2] << 16) | (b[off + 3] << 24)) >>> 0;
+}
+
+function readUint16LE(b: Uint8Array, off: number): number {
+  return (b[off] | (b[off + 1] << 8)) >>> 0;
+}
+
+function readUint64LE(b: Uint8Array, off: number): number {
+  const lo = readUint32LE(b, off);
+  const hi = readUint32LE(b, off + 4);
+  return hi * 4294967296 + lo;
+}
+
+function decodeOstaDstring(bytes: Uint8Array, offset: number, fieldLen: number): string {
+  if (offset + fieldLen > bytes.length || fieldLen < 2) return '';
+  const dataLen = bytes[offset + fieldLen - 1];
+  const actualLen = Math.min(dataLen, fieldLen - 1);
+  if (actualLen <= 1) return '';
+  const compId = bytes[offset];
+  const payload = bytes.subarray(offset + 1, offset + actualLen);
+  if (compId === 8) {
+    return new TextDecoder('latin1').decode(payload).replace(/\0+$/, '');
+  }
+  if (compId === 16) {
+    let out = '';
+    for (let i = 0; i + 1 < payload.length; i += 2) {
+      const code = (payload[i] << 8) | payload[i + 1];
+      if (code === 0) break;
+      out += String.fromCharCode(code);
+    }
+    return out;
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(offset, offset + actualLen)).replace(/\0+$/, '');
+}
+
+function decodeOstaIdentifier(payload: Uint8Array): string {
+  if (payload.length === 0) return '';
+  const compId = payload[0];
+  const data = payload.subarray(1);
+  if (compId === 8) {
+    return new TextDecoder('latin1').decode(data).replace(/\0+$/, '');
+  }
+  if (compId === 16) {
+    let out = '';
+    for (let i = 0; i + 1 < data.length; i += 2) {
+      const code = (data[i] << 8) | data[i + 1];
+      if (code === 0) break;
+      out += String.fromCharCode(code);
+    }
+    return out;
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(payload).replace(/\0+$/, '');
+}
+
+function decodeUtf16BE(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i + 1 < bytes.length; i += 2) {
+    const code = (bytes[i] << 8) | bytes[i + 1];
+    if (code === 0) break;
+    out += String.fromCharCode(code);
+  }
+  return out;
+}
+
+/**
+ * Streams ISO-9660, Joliet, and UDF (ECMA-167, including Windows 10/11 ISOs) using File.slice()
+ */
+async function parseIsoOrUdfFromFile(file: File, filename: string): Promise<ParsedArchive> {
+  const SECTOR = 2048;
+
+  // 1. Attempt Streaming UDF (handles >4GB Windows 11 ISOs that put the full file tree in UDF)
+  try {
+    const avdp = await sliceFileBytes(file, 256 * SECTOR, SECTOR);
+    if (avdp.length >= 32 && readUint16LE(avdp, 0) === 2) {
+      const mvdsLen = Math.min(readUint32LE(avdp, 16), 256 * 1024);
+      const mvdsLoc = readUint32LE(avdp, 20);
+      if (mvdsLen >= SECTOR && mvdsLoc > 0) {
+        const mvds = await sliceFileBytes(file, mvdsLoc * SECTOR, mvdsLen);
+        let partStart = 0;
+        let partLen = 0;
+        let fsdLbn = 0;
+        let fsdLen = 0;
+        let volumeLabel = 'UDF_DISC';
+
+        for (let off = 0; off + SECTOR <= mvds.length; off += SECTOR) {
+          const tagId = readUint16LE(mvds, off);
+          if (tagId === 8) break; // Terminating Descriptor
+          if (tagId === 1) {
+            const label = decodeOstaDstring(mvds, off + 24, 32).trim();
+            if (label) volumeLabel = label;
+          } else if (tagId === 5) {
+            partStart = readUint32LE(mvds, off + 188);
+            partLen = readUint32LE(mvds, off + 192);
+          } else if (tagId === 6) {
+            const lvid = decodeOstaDstring(mvds, off + 84, 128).trim();
+            if (lvid) volumeLabel = lvid;
+            // Logical Volume Contents Use (offset 248) -> File Set Descriptor long_ad (len@0, lbn@4, part@8)
+            fsdLen = readUint32LE(mvds, off + 248);
+            fsdLbn = readUint32LE(mvds, off + 252);
+          }
+        }
+
+        if (partStart > 0 && fsdLen > 0) {
+          const fsdSector = await sliceFileBytes(file, (partStart + fsdLbn) * SECTOR, SECTOR);
+          if (fsdSector.length >= 416 && readUint16LE(fsdSector, 0) === 256) {
+            const rootIcbLbn = readUint32LE(fsdSector, 404);
+            const entries: ArchiveEntry[] = [];
+            let totalFiles = 0;
+            let totalFolders = 0;
+            let totalSize = 0;
+            const visitedDirs = new Set<number>();
+            const MAX_ENTRIES = 3500;
+
+            const readUdfIcb = async (lbn: number) => {
+              const sec = await sliceFileBytes(file, (partStart + lbn) * SECTOR, SECTOR);
+              if (sec.length < 180) return null;
+              const tagId = readUint16LE(sec, 0);
+              if (tagId !== 261 && tagId !== 266) return null;
+              const isExtended = tagId === 266;
+              const icbFlags = readUint16LE(sec, 18);
+              const adType = icbFlags & 3;
+              const fileType = sec[11 + 16]; // icbTag starts @16; fileType is at +11 => offset 27
+              const infoLen = readUint64LE(sec, 56);
+              const lEa = readUint32LE(sec, isExtended ? 208 : 168);
+              const lAd = readUint32LE(sec, isExtended ? 212 : 172);
+              const adOffset = (isExtended ? 216 : 176) + lEa;
+
+              const extents: { offset: number; length: number }[] = [];
+              let inlineBytes: Uint8Array | null = null;
+
+              if (adType === 3) {
+                inlineBytes = sec.subarray(adOffset, Math.min(sec.length, adOffset + lAd));
+              } else if (adType === 0) {
+                for (let p = adOffset; p + 8 <= Math.min(sec.length, adOffset + lAd); p += 8) {
+                  const rawLen = readUint32LE(sec, p);
+                  const extType = (rawLen >>> 30) & 3;
+                  const len = rawLen & 0x3fffffff;
+                  const pos = readUint32LE(sec, p + 4);
+                  if (len === 0) break;
+                  if (extType === 0 && pos > 0) {
+                    extents.push({ offset: (partStart + pos) * SECTOR, length: len });
+                  }
+                }
+              } else if (adType === 1) {
+                for (let p = adOffset; p + 16 <= Math.min(sec.length, adOffset + lAd); p += 16) {
+                  const rawLen = readUint32LE(sec, p);
+                  const extType = (rawLen >>> 30) & 3;
+                  const len = rawLen & 0x3fffffff;
+                  const pos = readUint32LE(sec, p + 4);
+                  if (len === 0) break;
+                  if (extType === 0 && pos > 0) {
+                    extents.push({ offset: (partStart + pos) * SECTOR, length: len });
+                  }
+                }
+              }
+
+              return { fileType, infoLen, extents, inlineBytes };
+            };
+
+            const walkUdfDir = async (dirLbn: number, currentPath: string, depth: number) => {
+              if (depth > 16 || entries.length >= MAX_ENTRIES || visitedDirs.has(dirLbn)) return;
+              visitedDirs.add(dirLbn);
+
+              const icb = await readUdfIcb(dirLbn);
+              if (!icb) return;
+
+              let dirBytes: Uint8Array;
+              if (icb.inlineBytes) {
+                dirBytes = icb.inlineBytes;
+              } else if (icb.extents.length > 0) {
+                const firstLen = Math.min(icb.infoLen || icb.extents[0].length, 2 * 1024 * 1024);
+                dirBytes = await sliceFileBytes(file, icb.extents[0].offset, firstLen);
+              } else {
+                return;
+              }
+
+              let cur = 0;
+              const subDirs: { lbn: number; path: string }[] = [];
+
+              while (cur + 38 <= dirBytes.length && entries.length < MAX_ENTRIES) {
+                const tagId = readUint16LE(dirBytes, cur);
+                if (tagId !== 257) break;
+                const chars = dirBytes[cur + 18];
+                const lFi = dirBytes[cur + 19];
+                const childLbn = readUint32LE(dirBytes, cur + 24);
+                const lIu = readUint16LE(dirBytes, cur + 36);
+                const recLen = 4 * Math.ceil((38 + lIu + lFi) / 4);
+                if (recLen <= 0 || cur + recLen > dirBytes.length) break;
+
+                const isParent = Boolean(chars & 0x08);
+                const isDeleted = Boolean(chars & 0x04);
+                const isDir = Boolean(chars & 0x02);
+
+                if (!isParent && !isDeleted && lFi > 0) {
+                  const nameBytes = dirBytes.subarray(cur + 38 + lIu, cur + 38 + lIu + lFi);
+                  const name = decodeOstaIdentifier(nameBytes).trim();
+                  if (name) {
+                    const fullPath = currentPath ? `${currentPath}/${name}` : name;
+                    if (isDir) {
+                      totalFolders++;
+                      entries.push({
+                        id: `udf-dir-${fullPath}-${childLbn}`,
+                        name: fullPath,
+                        displayName: name,
+                        path: currentPath,
+                        size: 0,
+                        uncompressedSize: 0,
+                        isFolder: true,
+                        date: new Date(),
+                        category: 'archive',
+                        extract: async () => new Uint8Array(0)
+                      });
+                      subDirs.push({ lbn: childLbn, path: fullPath });
+                    } else {
+                      const fileIcb = await readUdfIcb(childLbn);
+                      const fileSize = fileIcb?.infoLen || 0;
+                      totalFiles++;
+                      totalSize += fileSize;
+
+                      entries.push({
+                        id: `udf-file-${fullPath}-${childLbn}`,
+                        name: fullPath,
+                        displayName: name,
+                        path: currentPath,
+                        size: fileSize,
+                        uncompressedSize: fileSize,
+                        isFolder: false,
+                        date: new Date(),
+                        category: detectFileCategory(name),
+                        extract: async () => {
+                          if (!fileIcb) return new Uint8Array(0);
+                          if (fileIcb.inlineBytes) return fileIcb.inlineBytes;
+                          const SAFE_EXTRACT_LIMIT = 64 * 1024 * 1024;
+                          const targetSize = Math.min(fileIcb.infoLen, SAFE_EXTRACT_LIMIT);
+                          if (targetSize === 0) return new Uint8Array(0);
+                          const out = new Uint8Array(targetSize);
+                          let written = 0;
+                          for (const extSlice of fileIcb.extents) {
+                            if (written >= targetSize) break;
+                            const toRead = Math.min(extSlice.length, targetSize - written);
+                            const chunk = await sliceFileBytes(file, extSlice.offset, toRead);
+                            out.set(chunk, written);
+                            written += chunk.length;
+                          }
+                          return written === out.length ? out : out.subarray(0, written);
+                        },
+                        extractText: async () => {
+                          const target = entries.find(e => e.id === `udf-file-${fullPath}-${childLbn}`);
+                          if (!target) return '';
+                          const bytes = await target.extract();
+                          return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+                        }
+                      });
+                    }
+                  }
+                }
+                cur += recLen;
+              }
+
+              for (const sub of subDirs) {
+                await walkUdfDir(sub.lbn, sub.path, depth + 1);
+              }
+            };
+
+            await walkUdfDir(rootIcbLbn, '', 0);
+
+            if (entries.length > 0) {
+              entries.sort((a, b) =>
+                a.isFolder === b.isFolder ? a.name.localeCompare(b.name) : a.isFolder ? -1 : 1
+              );
+              return {
+                metadata: {
+                  format: 'iso',
+                  formatLabel: 'UDF / Optical ISO Disc Image (Streamed)',
+                  totalFiles,
+                  totalFolders,
+                  totalCompressedSize: file.size,
+                  totalUncompressedSize: totalSize || file.size,
+                  compressionRatio: 0,
+                  isEncrypted: false,
+                  diskInfo: {
+                    diskType: `UDF Bridge Disc Image (${formatBytes(file.size)}, streamed via File.slice)`,
+                    virtualSize: partLen ? partLen * SECTOR : file.size,
+                    volumeLabel
+                  }
+                },
+                entries
+              };
+            }
+          }
+        }
+      }
+    }
+  } catch (udfErr) {
+    console.warn('Streaming UDF probe fallback to ISO-9660:', udfErr);
+  }
+
+  // 2. Streaming ISO-9660 / Joliet Parser (Sectors 16..31)
+  const descriptors = await sliceFileBytes(file, 16 * SECTOR, 16 * SECTOR);
+  let selectedRoot: Uint8Array | null = null;
+  let useJoliet = false;
+  let volumeLabel = 'ISO_VOLUME';
+
+  for (let off = 0; off + SECTOR <= descriptors.length; off += SECTOR) {
+    const vdType = descriptors[off];
+    const id = String.fromCharCode(...descriptors.subarray(off + 1, off + 6));
+    if (id !== 'CD001') continue;
+    if (vdType === 255) break;
+
+    if (vdType === 1 && !selectedRoot) {
+      volumeLabel = decodeNullTerminated(descriptors, off + 40, 32).trim() || volumeLabel;
+      selectedRoot = descriptors.subarray(off + 156, off + 156 + 34);
+    } else if (vdType === 2) {
+      const esc0 = descriptors[off + 88];
+      const esc1 = descriptors[off + 89];
+      const esc2 = descriptors[off + 90];
+      if (esc0 === 0x25 && esc1 === 0x2f && (esc2 === 0x40 || esc2 === 0x43 || esc2 === 0x45)) {
+        useJoliet = true;
+        selectedRoot = descriptors.subarray(off + 156, off + 156 + 34);
+        const jLabel = decodeUtf16BE(descriptors.subarray(off + 40, off + 72)).trim();
+        if (jLabel) volumeLabel = jLabel;
+        break;
+      }
+    }
+  }
+
+  const entries: ArchiveEntry[] = [];
+  let totalFiles = 0;
+  let totalFolders = 0;
+  let totalSize = 0;
+  const visitedLbas = new Set<number>();
+
+  async function walkIsoDir(extentLba: number, dataLen: number, currentPath: string, depth: number) {
+    if (depth > 16 || entries.length >= 3500 || visitedLbas.has(extentLba) || dataLen <= 0) return;
+    visitedLbas.add(extentLba);
+
+    const dirOffset = extentLba * SECTOR;
+    const safeDirLen = Math.min(dataLen, 2 * 1024 * 1024);
+    const dirData = await sliceFileBytes(file, dirOffset, safeDirLen);
+    let cur = 0;
+
+    while (cur < dirData.length && entries.length < 3500) {
+      const recLen = dirData[cur];
+      if (recLen === 0) {
+        cur = (Math.floor(cur / SECTOR) + 1) * SECTOR;
+        continue;
+      }
+      if (cur + recLen > dirData.length || recLen < 33) break;
+
+      const sub = dirData.subarray(cur, cur + recLen);
+      const flags = sub[25];
+      const isDir = Boolean(flags & 0x02);
+      const nameLen = sub[32];
+      const nameSlice = sub.subarray(33, Math.min(sub.length, 33 + nameLen));
+
+      let rawName = '';
+      if (nameLen === 1 && (nameSlice[0] === 0 || nameSlice[0] === 1)) {
+        rawName = nameSlice[0] === 0 ? '.' : '..';
+      } else if (useJoliet) {
+        rawName = decodeUtf16BE(nameSlice);
+      } else {
+        rawName = String.fromCharCode(...nameSlice);
+      }
+
+      const clean = rawName.split(';')[0].replace(/\.$/, '').trim();
+      if (clean && clean !== '.' && clean !== '..') {
+        const fullPath = currentPath ? `${currentPath}/${clean}` : clean;
+        const childLba = readUint32LE(sub, 2);
+        const childLen = readUint32LE(sub, 10);
+
+        if (isDir) {
+          totalFolders++;
+          entries.push({
+            id: `iso-dir-${fullPath}-${childLba}`,
+            name: fullPath,
+            displayName: clean,
+            path: currentPath,
+            size: 0,
+            uncompressedSize: 0,
+            isFolder: true,
+            date: new Date(),
+            category: 'archive',
+            extract: async () => new Uint8Array(0)
+          });
+          await walkIsoDir(childLba, childLen, fullPath, depth + 1);
+        } else {
+          totalFiles++;
+          totalSize += childLen;
+          const fileStart = childLba * SECTOR;
+          entries.push({
+            id: `iso-file-${fullPath}-${childLba}`,
+            name: fullPath,
+            displayName: clean,
+            path: currentPath,
+            size: childLen,
+            uncompressedSize: childLen,
+            isFolder: false,
+            date: new Date(),
+            category: detectFileCategory(clean),
+            extract: async () => {
+              const SAFE_LIMIT = 64 * 1024 * 1024;
+              return sliceFileBytes(file, fileStart, Math.min(childLen, SAFE_LIMIT));
+            },
+            extractText: async () => {
+              const SAFE_LIMIT = 4 * 1024 * 1024;
+              const slice = await sliceFileBytes(file, fileStart, Math.min(childLen, SAFE_LIMIT));
+              return new TextDecoder('utf-8', { fatal: false }).decode(slice);
+            }
+          });
+        }
+      }
+      cur += recLen;
+    }
+  }
+
+  if (selectedRoot) {
+    const rootLba = readUint32LE(selectedRoot, 2);
+    const rootLen = readUint32LE(selectedRoot, 10);
+    await walkIsoDir(rootLba, rootLen, '', 0);
+  }
+
+  entries.sort((a, b) =>
+    a.isFolder === b.isFolder ? a.name.localeCompare(b.name) : a.isFolder ? -1 : 1
+  );
+
+  return {
+    metadata: {
+      format: 'iso',
+      formatLabel: 'Optical ISO-9660 Disc Image (Streamed)',
+      totalFiles,
+      totalFolders,
+      totalCompressedSize: file.size,
+      totalUncompressedSize: totalSize || file.size,
+      compressionRatio: 0,
+      isEncrypted: false,
+      diskInfo: {
+        diskType: `ISO-9660 (${formatBytes(file.size)}, streamed via File.slice)`,
+        virtualSize: file.size,
+        volumeLabel
+      }
+    },
+    entries
+  };
+}
+
+/**
+ * Streams ZIP & ZIP64 directory structures directly from disk via File.slice()
+ */
+async function parseZipFromFile(file: File, filename: string): Promise<ParsedArchive> {
+  const tailSize = Math.min(file.size, 65557);
+  const tailBase = file.size - tailSize;
+  const tail = await sliceFileBytes(file, tailBase, tailSize);
+  let eocdPos = -1;
+  for (let i = tail.length - 22; i >= 0; i--) {
+    if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) {
+      eocdPos = i;
+      break;
+    }
+  }
+  if (eocdPos === -1) {
+    throw new Error('Could not locate ZIP End of Central Directory');
+  }
+
+  let cdSize = readUint32LE(tail, eocdPos + 12);
+  let cdOffset = readUint32LE(tail, eocdPos + 16);
+
+  // Support ZIP64 >4GB archives via ZIP64 End of Central Directory Locator (PK 06 07)
+  if (cdOffset === 0xffffffff || cdSize === 0xffffffff) {
+    const locPos = eocdPos - 20;
+    if (
+      locPos >= 0 &&
+      tail[locPos] === 0x50 &&
+      tail[locPos + 1] === 0x4b &&
+      tail[locPos + 2] === 0x06 &&
+      tail[locPos + 3] === 0x07
+    ) {
+      const zip64EocdOffset = readUint64LE(tail, locPos + 8);
+      const z64 = await sliceFileBytes(file, zip64EocdOffset, 56);
+      if (z64.length >= 56 && z64[0] === 0x50 && z64[1] === 0x4b && z64[2] === 0x06 && z64[3] === 0x06) {
+        cdSize = readUint64LE(z64, 40);
+        cdOffset = readUint64LE(z64, 48);
+      }
+    }
+  }
+
+  if (cdOffset === 0xffffffff || cdSize === 0xffffffff || cdOffset >= file.size) {
+    return {
+      metadata: {
+        format: 'zip',
+        formatLabel: 'ZIP64 Large Archive',
+        totalFiles: 1,
+        totalFolders: 0,
+        totalCompressedSize: file.size,
+        totalUncompressedSize: file.size,
+        compressionRatio: 0,
+        isEncrypted: false
+      },
+      entries: [
+        {
+          id: `zip64-${filename}`,
+          name: `${filename} (Header Preview).bin`,
+          displayName: `${filename} Header Sample`,
+          path: '',
+          size: Math.min(file.size, 65536),
+          uncompressedSize: file.size,
+          isFolder: false,
+          date: new Date(),
+          category: 'binary',
+          extract: async () => sliceFileBytes(file, 0, Math.min(file.size, 65536))
+        }
+      ]
+    };
+  }
+
+  const safeCdSize = Math.min(cdSize, 32 * 1024 * 1024);
+  const cd = await sliceFileBytes(file, cdOffset, safeCdSize);
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const entries: ArchiveEntry[] = [];
+  let totalComp = 0;
+  let totalUncomp = 0;
+  let folderCount = 0;
+  let fileCount = 0;
+  let pos = 0;
+
+  while (pos + 46 <= cd.length && entries.length < 5000) {
+    if (cd[pos] !== 0x50 || cd[pos + 1] !== 0x4b || cd[pos + 2] !== 0x01 || cd[pos + 3] !== 0x02) break;
+    const method = readUint16LE(cd, pos + 10);
+    let compSize = readUint32LE(cd, pos + 20);
+    let uncompSize = readUint32LE(cd, pos + 24);
+    const nameLen = readUint16LE(cd, pos + 28);
+    const extraLen = readUint16LE(cd, pos + 30);
+    const commentLen = readUint16LE(cd, pos + 32);
+    let localHeaderOff = readUint32LE(cd, pos + 42);
+
+    // Resolve ZIP64 extra field (tag 0x0001) when sizes or offset exceed 32-bit
+    const extraStart = pos + 46 + nameLen;
+    const extraEnd = Math.min(cd.length, extraStart + extraLen);
+    let ep = extraStart;
+    while (ep + 4 <= extraEnd) {
+      const tag = readUint16LE(cd, ep);
+      const sz = readUint16LE(cd, ep + 2);
+      if (tag === 0x0001 && ep + 4 + sz <= extraEnd) {
+        let fieldOff = ep + 4;
+        if (uncompSize === 0xffffffff && fieldOff + 8 <= ep + 4 + sz) {
+          uncompSize = readUint64LE(cd, fieldOff);
+          fieldOff += 8;
+        }
+        if (compSize === 0xffffffff && fieldOff + 8 <= ep + 4 + sz) {
+          compSize = readUint64LE(cd, fieldOff);
+          fieldOff += 8;
+        }
+        if (localHeaderOff === 0xffffffff && fieldOff + 8 <= ep + 4 + sz) {
+          localHeaderOff = readUint64LE(cd, fieldOff);
+        }
+        break;
+      }
+      ep += 4 + sz;
+    }
+
+    const rawName = decoder.decode(cd.subarray(pos + 46, Math.min(cd.length, pos + 46 + nameLen)));
+    const isFolder = rawName.endsWith('/');
+    const cleanName = isFolder ? rawName.slice(0, -1) : rawName;
+    const parts = cleanName.split('/');
+    const displayName = parts.pop() || cleanName;
+    const path = parts.join('/');
+
+    totalComp += compSize;
+    totalUncomp += uncompSize;
+    if (isFolder) folderCount++;
+    else fileCount++;
+
+    const extractEntry = async (): Promise<Uint8Array> => {
+      if (compSize > 64 * 1024 * 1024) {
+        throw new Error(`Entry is ${formatBytes(compSize)} compressed (exceeds 64 MB in-browser extraction preview cap).`);
+      }
+      const lfh = await sliceFileBytes(file, localHeaderOff, 30);
+      if (lfh.length < 30) return new Uint8Array(0);
+      const lfhNameLen = readUint16LE(lfh, 26);
+      const lfhExtraLen = readUint16LE(lfh, 28);
+      const dataOffset = localHeaderOff + 30 + lfhNameLen + lfhExtraLen;
+      const payload = await sliceFileBytes(file, dataOffset, compSize);
+      if (method === 0) return payload;
+      if (method === 8) return fflate.inflateSync(payload);
+      return payload;
+    };
+
+    entries.push({
+      id: `zip-stream-${cleanName}-${pos}`,
+      name: cleanName,
+      displayName,
+      path,
+      size: compSize,
+      uncompressedSize: uncompSize,
+      isFolder,
+      date: new Date(),
+      category: isFolder ? 'archive' : detectFileCategory(displayName),
+      compressionMethod: method === 0 ? 'STORE' : method === 8 ? 'DEFLATE' : `Method ${method}`,
+      extract: extractEntry,
+      extractText: async () => decoder.decode(await extractEntry())
+    });
+
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+
+  entries.sort((a, b) =>
+    a.isFolder === b.isFolder ? a.name.localeCompare(b.name) : a.isFolder ? -1 : 1
+  );
+
+  const ratio = totalUncomp > 0 ? Math.max(0, Math.round(((totalUncomp - totalComp) / totalUncomp) * 100)) : 0;
+
+  return {
+    metadata: {
+      format: 'zip',
+      formatLabel: file.size > 4 * 1024 * 1024 * 1024 ? 'ZIP64 Archive (Direct Disk Stream)' : 'ZIP Archive (Direct Disk Stream)',
+      totalFiles: fileCount,
+      totalFolders: folderCount,
+      totalCompressedSize: totalComp || file.size,
+      totalUncompressedSize: totalUncomp || file.size,
+      compressionRatio: ratio,
+      isEncrypted: false
+    },
+    entries
+  };
+}
+
+/**
+ * Streams TAR tape archives of any size directly from disk via 512-byte header slices
+ */
+async function parseTarFromFile(file: File): Promise<ParsedArchive> {
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const entries: ArchiveEntry[] = [];
+  let offset = 0;
+  let totalUncomp = 0;
+  let folderCount = 0;
+  let fileCount = 0;
+  let pendingLongName = '';
+
+  const readStr = (buf: Uint8Array, start: number, len: number) => {
+    let end = start;
+    const cap = Math.min(buf.length, start + len);
+    while (end < cap && buf[end] !== 0) end++;
+    return decoder.decode(buf.subarray(start, end)).trim();
+  };
+
+  while (offset + 512 <= file.size && entries.length < 5000) {
+    const hdr = await sliceFileBytes(file, offset, 512);
+    if (hdr.length < 512) break;
+
+    let allZero = true;
+    for (let i = 0; i < 512; i++) {
+      if (hdr[i] !== 0) {
+        allZero = false;
+        break;
+      }
+    }
+    if (allZero) break;
+
+    const rawName = readStr(hdr, 0, 100);
+    const sizeOctal = readStr(hdr, 124, 12);
+    const mtimeOctal = readStr(hdr, 136, 12);
+    const typeFlag = String.fromCharCode(hdr[156] || 48);
+    const prefix = readStr(hdr, 345, 155);
+
+    const entrySize = parseInt(sizeOctal || '0', 8) || 0;
+    const dataOffset = offset + 512;
+    const blocks = Math.ceil(entrySize / 512) * 512;
+
+    if (typeFlag === 'L') {
+      const longBuf = await sliceFileBytes(file, dataOffset, Math.min(entrySize, 4096));
+      pendingLongName = decoder.decode(longBuf).replace(/\0+$/, '');
+      offset = dataOffset + blocks;
+      continue;
+    }
+
+    let fullName = pendingLongName || (prefix ? `${prefix}/${rawName}` : rawName);
+    pendingLongName = '';
+
+    const isFolder = typeFlag === '5' || fullName.endsWith('/');
+    fullName = fullName.replace(/^\.\//, '').replace(/\/+$/, '');
+    if (fullName) {
+      const parts = fullName.split('/');
+      const displayName = parts.pop() || fullName;
+      const path = parts.join('/');
+      const mtime = parseInt(mtimeOctal || '0', 8);
+
+      if (isFolder) folderCount++;
+      else {
+        fileCount++;
+        totalUncomp += entrySize;
+      }
+
+      const extractEntry = async (): Promise<Uint8Array> => {
+        if (entrySize > 64 * 1024 * 1024) {
+          throw new Error(`Entry is ${formatBytes(entrySize)} (exceeds 64 MB in-browser extraction preview cap).`);
+        }
+        return sliceFileBytes(file, dataOffset, entrySize);
+      };
+
+      entries.push({
+        id: `tar-stream-${fullName}-${dataOffset}`,
+        name: fullName,
+        displayName,
+        path,
+        size: entrySize,
+        uncompressedSize: entrySize,
+        isFolder,
+        date: mtime > 0 ? new Date(mtime * 1000) : new Date(),
+        category: isFolder ? 'archive' : detectFileCategory(displayName),
+        compressionMethod: 'TAR (Direct Disk Slice)',
+        extract: extractEntry,
+        extractText: async () => decoder.decode(await extractEntry())
+      });
+    }
+
+    offset = dataOffset + blocks;
+  }
+
+  entries.sort((a, b) =>
+    a.isFolder === b.isFolder ? a.name.localeCompare(b.name) : a.isFolder ? -1 : 1
+  );
+
+  return {
+    metadata: {
+      format: 'tar',
+      formatLabel: 'TAR Tape Archive (Direct Disk Stream)',
+      totalFiles: fileCount,
+      totalFolders: folderCount,
+      totalCompressedSize: file.size,
+      totalUncompressedSize: totalUncomp || file.size,
+      compressionRatio: 0,
+      isEncrypted: false
+    },
+    entries
+  };
+}
+
+/**
+ * Streams VHD footer (last 512B) & MBR partition table (first 512B) directly via File.slice()
+ */
+async function parseVhdFromFile(file: File, filename: string): Promise<ParsedArchive> {
+  const mbr = await sliceFileBytes(file, 0, Math.min(file.size, 512));
+  const footerStart = Math.max(0, file.size - 512);
+  const footer = await sliceFileBytes(file, footerStart, Math.min(512, file.size));
+  const fView = new DataView(footer.buffer, footer.byteOffset, footer.byteLength);
+
+  let diskType = 'Virtual Hard Disk';
+  let virtualSize = file.size;
+  let geometry: { cylinders: number; heads: number; sectorsPerTrack: number } | undefined;
+
+  if (footer.length >= 64) {
+    const cookie = String.fromCharCode(...footer.subarray(0, 8));
+    if (cookie === 'conectix') {
+      const highSize = fView.getUint32(40, false);
+      const lowSize = fView.getUint32(44, false);
+      virtualSize = highSize * 0x100000000 + lowSize;
+      geometry = {
+        cylinders: fView.getUint16(56, false),
+        heads: footer[58],
+        sectorsPerTrack: footer[59]
+      };
+      const t = fView.getUint32(60, false);
+      diskType = t === 2 ? 'Fixed VHD' : t === 3 ? 'Dynamic VHD' : t === 4 ? 'Differencing VHD' : 'VHD Image';
+    }
+  }
+
+  const partitions: DiskPartitionInfo[] = [];
+  if (mbr.length >= 512 && mbr[510] === 0x55 && mbr[511] === 0xaa) {
+    const mView = new DataView(mbr.buffer, mbr.byteOffset, mbr.byteLength);
+    for (let i = 0; i < 4; i++) {
+      const off = 446 + i * 16;
+      const pType = mbr[off + 4];
+      if (pType !== 0) {
+        const startLba = mView.getUint32(off + 8, true);
+        const sectors = mView.getUint32(off + 12, true);
+        partitions.push({
+          index: i + 1,
+          type: pType === 0x07 ? 'NTFS / exFAT' : pType === 0x0b || pType === 0x0c ? 'FAT32' : pType === 0x83 ? 'Linux Native' : pType === 0xee ? 'GPT Protective' : `Type 0x${pType.toString(16).toUpperCase()}`,
+          bootable: mbr[off] === 0x80,
+          startLba,
+          sectorCount: sectors,
+          sizeBytes: sectors * 512
+        });
+      }
+    }
+  }
+
+  const bootSlice = await sliceFileBytes(file, 0, Math.min(file.size, 65536));
+  const baseName = filename.replace(/\.vhd$/i, '');
+
+  return {
+    metadata: {
+      format: 'vhd',
+      formatLabel: `Microsoft ${diskType} (Direct Disk Stream)`,
+      totalFiles: 2,
+      totalFolders: 0,
+      totalCompressedSize: file.size,
+      totalUncompressedSize: virtualSize,
+      compressionRatio: 0,
+      isEncrypted: false,
+      diskInfo: {
+        diskType,
+        virtualSize,
+        currentSize: file.size,
+        geometry,
+        partitions: partitions.length > 0 ? partitions : undefined
+      }
+    },
+    entries: [
+      {
+        id: `vhd-mbr-${baseName}`,
+        name: `${baseName}_sector0_mbr.bin`,
+        displayName: 'MBR Boot Sector & Partition Header (64 KB)',
+        path: '',
+        size: bootSlice.length,
+        uncompressedSize: bootSlice.length,
+        isFolder: false,
+        date: new Date(),
+        category: 'binary',
+        extract: async () => bootSlice
+      },
+      {
+        id: `vhd-footer-${baseName}`,
+        name: `${baseName}_conectix_footer.bin`,
+        displayName: 'VHD Conectix Footer (512 B)',
+        path: '',
+        size: footer.length,
+        uncompressedSize: footer.length,
+        isFolder: false,
+        date: new Date(),
+        category: 'binary',
+        extract: async () => footer
+      }
+    ]
+  };
+}
+
+/**
+ * Streams archive/disk containers directly from File without loading multi-GB files into RAM.
+ */
+export async function parseArchiveFromFile(file: File, filename: string): Promise<ParsedArchive> {
+  const ext = getFileExtension(filename).toLowerCase();
+  const header = await sliceFileBytes(file, 0, Math.min(file.size, 65536));
+  const sector16 = file.size > 16 * 2048 ? await sliceFileBytes(file, 16 * 2048, 2048) : new Uint8Array(0);
+
+  const isIsoOrImg =
+    ext === 'iso' ||
+    ext === 'img' ||
+    (sector16.length >= 6 && String.fromCharCode(...sector16.subarray(1, 6)) === 'CD001') ||
+    (sector16.length >= 6 && ['BEA01', 'NSR02', 'NSR03'].includes(String.fromCharCode(...sector16.subarray(1, 6))));
+
+  if (isIsoOrImg) {
+    return parseIsoOrUdfFromFile(file, filename);
+  }
+
+  const isZipSig = header.length >= 4 && header[0] === 0x50 && header[1] === 0x4b && (header[2] === 0x03 || header[2] === 0x05);
+  if (ext === 'zip' || isZipSig) {
+    try {
+      return await parseZipFromFile(file, filename);
+    } catch (e) {
+      console.warn('Streaming ZIP fallback:', e);
+    }
+  }
+
+  const isTarSig = header.length >= 263 && String.fromCharCode(...header.subarray(257, 262)) === 'ustar';
+  if (ext === 'tar' || isTarSig) {
+    try {
+      return await parseTarFromFile(file);
+    } catch (e) {
+      console.warn('Streaming TAR fallback:', e);
+    }
+  }
+
+  if (ext === 'vhd') {
+    try {
+      return await parseVhdFromFile(file, filename);
+    } catch (e) {
+      console.warn('Streaming VHD fallback:', e);
+    }
+  }
+
+  // Compressed stream-only containers (GZ, TGZ, 7Z, RAR, CAB, DEB) decode up to 150 MB
+  if (file.size <= 150 * 1024 * 1024) {
+    const buf = await file.arrayBuffer();
+    return parseArchive(buf, filename);
+  }
+
+  // Fallback streamed metadata & header slice for >150 MB compressed-only containers
+  const formatMap: Record<string, { format: ArchiveMetadata['format']; label: string }> = {
+    vhd: { format: 'vhd', label: 'Virtual Hard Disk (.vhd)' },
+    vhdx: { format: 'vhdx', label: 'Hyper-V Virtual Disk (.vhdx)' },
+    dmg: { format: 'dmg', label: 'Apple Disk Image (.dmg)' },
+    tar: { format: 'tar', label: 'TAR Tape Archive (.tar)' },
+    gz: { format: 'gzip', label: 'GZIP Compressed Stream' },
+    tgz: { format: 'gzip', label: 'Compressed Tarball (.tgz)' },
+    '7z': { format: '7z', label: '7-Zip Archive (.7z)' },
+    rar: { format: 'rar', label: 'RAR Archive (.rar)' },
+    cab: { format: 'cab', label: 'Microsoft Cabinet (.cab)' }
+  };
+  const info = formatMap[ext] || { format: 'unknown' as const, label: 'Large Container Image' };
+
+  return {
+    metadata: {
+      format: info.format,
+      formatLabel: `${info.label} · ${formatBytes(file.size)}`,
+      totalFiles: 1,
+      totalFolders: 0,
+      totalCompressedSize: file.size,
+      totalUncompressedSize: file.size,
+      compressionRatio: 0,
+      isEncrypted: false,
+      diskInfo: {
+        diskType: `${info.label} (Header Streamed)`,
+        virtualSize: file.size,
+        currentSize: file.size
+      }
+    },
+    entries: [
+      {
+        id: `stream-header-${filename}`,
+        name: `${filename}.header.bin`,
+        displayName: `${filename} (First 64 KB Header)`,
+        path: '',
+        size: header.length,
+        uncompressedSize: file.size,
+        isFolder: false,
+        date: new Date(),
+        category: 'binary',
+        extract: async () => header
+      }
+    ]
+  };
+}
+

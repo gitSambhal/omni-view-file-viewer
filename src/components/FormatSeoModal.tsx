@@ -15,7 +15,6 @@ import {
   Search,
   ExternalLink,
   Layers,
-  Sparkles,
   HelpCircle,
   Tag
 } from 'lucide-react';
@@ -149,7 +148,7 @@ export const FormatSeoModal: React.FC<FormatSeoModalProps> = ({
             {/* 3. Indexed Keywords & Search Queries */}
             <div className="space-y-1.5">
               <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-purple-500" />
+                <Tag className="w-3.5 h-3.5 text-primary" />
                 <span>Target Search Queries & Keywords</span>
               </span>
               <div className="flex flex-wrap gap-1.5">

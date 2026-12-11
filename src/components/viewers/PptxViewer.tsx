@@ -28,7 +28,6 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Sparkles,
   Printer
 } from 'lucide-react';
 import {
@@ -419,7 +418,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
         <div
           key={shape.id}
           style={posStyle}
-          className="overflow-auto rounded-lg border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 shadow-sm p-1"
+          className="overflow-auto rounded-lg border border-border bg-card shadow-xs p-1"
         >
           <table className="w-full h-full text-xs border-collapse table-fixed">
             {colWidths && colWidths.length > 0 && (
@@ -435,8 +434,8 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                   key={rIdx}
                   className={
                     rIdx === 0
-                      ? 'bg-slate-100 dark:bg-slate-800 font-bold border-b border-slate-300 dark:border-slate-700'
-                      : 'border-b border-slate-200 dark:border-slate-800/80'
+                      ? 'bg-muted/70 font-semibold border-b border-border'
+                      : 'border-b border-border/70'
                   }
                 >
                   {row.map((cell, cIdx) => (
@@ -449,7 +448,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                         verticalAlign: cell.verticalAlign || 'middle',
                         fontSize: getProportionalFontSize(11)
                       }}
-                      className={`p-1.5 text-slate-800 dark:text-slate-200 text-${
+                      className={`p-1.5 text-foreground text-${
                         cell.align || 'left'
                       } ${cell.bold ? 'font-bold' : ''}`}
                     >
@@ -534,40 +533,39 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
   return (
     <div
       ref={containerRef}
-      className="flex flex-col flex-1 h-full min-h-0 min-w-0 bg-slate-950 text-slate-100 overflow-hidden select-none"
+      className="flex flex-col flex-1 h-full min-h-0 min-w-0 bg-background text-foreground overflow-hidden select-none"
     >
       {/* Top Application Toolbar */}
-      <header className="flex items-center justify-between px-3 sm:px-4 py-2 bg-slate-900 border-b border-slate-800 gap-2 shrink-0 z-10 shadow-xs">
+      <header className="flex items-center justify-between px-3 py-1 bg-background border-b border-border/60 gap-2 shrink-0 z-10 min-h-9">
         {/* Left Info Cluster */}
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={() => setIsSidebarOpen(prev => !prev)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors hidden md:flex cursor-pointer"
+            className="w-7 h-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors hidden md:flex items-center justify-center cursor-pointer"
             title={isSidebarOpen ? 'Hide thumbnail sidebar' : 'Show thumbnail sidebar'}
           >
             {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
           </button>
 
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-md border border-amber-500/20 shrink-0">
-            <Presentation className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground shrink-0 whitespace-nowrap">
+            <Presentation className="w-3.5 h-3.5 text-amber-500" />
             <span className="truncate max-w-[140px] sm:max-w-[200px]">
-              {presentation?.formatLabel || 'PowerPoint Presentation'}
+              {presentation?.formatLabel || 'Presentation'}
             </span>
           </div>
 
-          <span className="text-xs text-slate-400 truncate max-w-[150px] sm:max-w-xs hidden sm:inline">
+          <span aria-hidden="true" className="text-border hidden sm:inline">·</span>
+          <span className="text-xs text-muted-foreground truncate max-w-[150px] sm:max-w-xs hidden sm:inline">
             {presentation?.title || activeFilename}
           </span>
         </div>
 
         {/* Center View Mode Switcher */}
-        <div className="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 shrink-0">
+        <div className="apple-segmented-track shrink-0">
           <button
             onClick={() => setViewMode('slide')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-              viewMode === 'slide'
-                ? 'bg-amber-500 text-slate-950 font-bold shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'
+            className={`apple-segmented-item flex items-center gap-1.5 cursor-pointer ${
+              viewMode === 'slide' ? 'apple-segmented-item-active' : ''
             }`}
           >
             <Layout className="w-3.5 h-3.5" />
@@ -576,10 +574,8 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
 
           <button
             onClick={() => setViewMode('grid')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-              viewMode === 'grid'
-                ? 'bg-amber-500 text-slate-950 font-bold shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'
+            className={`apple-segmented-item flex items-center gap-1.5 cursor-pointer ${
+              viewMode === 'grid' ? 'apple-segmented-item-active' : ''
             }`}
           >
             <Grid className="w-3.5 h-3.5" />
@@ -588,10 +584,8 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
 
           <button
             onClick={() => setViewMode('outline')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-              viewMode === 'outline'
-                ? 'bg-amber-500 text-slate-950 font-bold shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'
+            className={`apple-segmented-item flex items-center gap-1.5 cursor-pointer ${
+              viewMode === 'outline' ? 'apple-segmented-item-active' : ''
             }`}
           >
             <ListOrdered className="w-3.5 h-3.5" />
@@ -603,11 +597,11 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Render Mode Switcher for Slide View */}
           {viewMode === 'slide' && (
-            <div className="hidden lg:flex items-center bg-slate-950 p-0.5 rounded-md border border-slate-800 text-[11px]">
+            <div className="hidden lg:flex items-center bg-surface-subtle p-0.5 rounded-md border border-border text-[11px]">
               <button
                 onClick={() => setRenderMode('canvas')}
                 className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
-                  renderMode === 'canvas' ? 'bg-slate-800 text-amber-400 font-semibold' : 'text-slate-400'
+                  renderMode === 'canvas' ? 'bg-card text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="True visual layout mode"
               >
@@ -616,7 +610,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
               <button
                 onClick={() => setRenderMode('structured')}
                 className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
-                  renderMode === 'structured' ? 'bg-slate-800 text-amber-400 font-semibold' : 'text-slate-400'
+                  renderMode === 'structured' ? 'bg-card text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Structured reading mode"
               >
@@ -627,20 +621,20 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
 
           {/* Zoom Controls */}
           {viewMode === 'slide' && (
-            <div className="hidden md:flex items-center gap-1 bg-slate-950 px-1.5 py-0.5 rounded-md border border-slate-800 text-xs">
+            <div className="hidden md:flex items-center gap-1 bg-surface-subtle px-1.5 py-0.5 rounded-md border border-border text-xs">
               <button
                 onClick={() => setZoomLevel(prev => Math.max(50, prev - 10))}
-                className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
                 title="Zoom Out"
               >
                 <ZoomOut className="w-3 h-3" />
               </button>
-              <span className="font-mono text-[10px] text-slate-300 min-w-[32px] text-center">
+              <span className="font-mono tabular-nums text-[11px] text-foreground min-w-[34px] text-center">
                 {zoomLevel}%
               </span>
               <button
                 onClick={() => setZoomLevel(prev => Math.min(200, prev + 10))}
-                className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
                 title="Zoom In"
               >
                 <ZoomIn className="w-3 h-3" />
@@ -648,7 +642,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
               {zoomLevel !== 100 && (
                 <button
                   onClick={() => setZoomLevel(100)}
-                  className="p-1 text-amber-400 hover:text-amber-300 cursor-pointer"
+                  className="p-1 text-primary hover:opacity-80 cursor-pointer"
                   title="Reset Zoom"
                 >
                   <RotateCcw className="w-3 h-3" />
@@ -660,10 +654,10 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
           {/* Speaker Notes Toggle */}
           <button
             onClick={() => setShowNotes(prev => !prev)}
-            className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
+            className={`w-7 h-7 flex items-center justify-center rounded-md border transition-colors cursor-pointer ${
               showNotes
-                ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800 border-slate-700'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-surface-subtle text-muted-foreground hover:text-foreground hover:bg-muted border-border'
             }`}
             title="Toggle Speaker Notes Drawer"
           >
@@ -673,16 +667,16 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
           {/* Copy Slide Text */}
           <button
             onClick={handleCopySlideText}
-            className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700 transition-colors cursor-pointer"
+            className="w-7 h-7 flex items-center justify-center rounded-md bg-surface-subtle text-muted-foreground hover:text-foreground hover:bg-muted border border-border transition-colors cursor-pointer"
             title="Copy current slide text"
           >
-            {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
 
           {/* Fullscreen Toggle */}
           <button
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700 transition-colors cursor-pointer"
+            className="w-7 h-7 flex items-center justify-center rounded-md bg-surface-subtle text-muted-foreground hover:text-foreground hover:bg-muted border border-border transition-colors cursor-pointer"
             title="Fullscreen presentation mode (Press F)"
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
@@ -694,10 +688,10 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
       <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden relative">
         {/* Left Thumbnails Sidebar */}
         {isSidebarOpen && viewMode === 'slide' && slides.length > 0 && (
-          <aside className="w-48 sm:w-56 lg:w-64 bg-slate-900/95 border-r border-slate-800 flex flex-col min-h-0 shrink-0 z-5">
-            <div className="p-2.5 border-b border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-              <span className="font-semibold text-slate-200">Slide Navigator</span>
-              <span className="font-mono text-[11px]">{slides.length} slides</span>
+          <aside className="w-48 sm:w-56 lg:w-64 bg-card border-r border-border flex flex-col min-h-0 shrink-0 z-5">
+            <div className="px-3 py-2 border-b border-border flex items-center justify-between text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Slides</span>
+              <span className="font-mono tabular-nums text-[11px]">{slides.length} slides</span>
             </div>
 
             <div
@@ -713,22 +707,22 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                     key={sd.id}
                     data-slide-idx={actualIndex}
                     onClick={() => setCurrentSlideIndex(actualIndex >= 0 ? actualIndex : idx)}
-                    className={`cursor-pointer rounded-xl p-2 border transition-all transform hover:scale-[1.02] ${
+                    className={`cursor-pointer rounded-lg p-2 border transition-colors ${
                       isSelected
-                        ? 'border-amber-500 bg-amber-500/10 ring-2 ring-amber-500/40 shadow-sm'
-                        : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                        ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
+                        : 'border-border bg-surface-subtle hover:border-primary/40'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[10px] font-mono mb-1 text-slate-400">
-                      <span className={`font-bold ${isSelected ? 'text-amber-400' : 'text-slate-400'}`}>
+                    <div className="flex items-center justify-between text-[10px] font-mono tabular-nums mb-1 text-muted-foreground">
+                      <span className={`font-semibold ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}>
                         {sd.slideNumber}
                       </span>
-                      <span className="truncate max-w-[90px] text-slate-500">{sd.shapes.length} shapes</span>
+                      <span className="truncate max-w-[90px]">{sd.shapes.length} shapes</span>
                     </div>
 
                     {/* Mini Visual Slide Canvas Preview */}
                     <div
-                      className="aspect-[16/9] w-full rounded-md border border-slate-700/80 p-2 flex flex-col justify-between overflow-hidden relative shadow-inner bg-white text-slate-900"
+                      className="aspect-[16/9] w-full rounded border border-border/80 p-2 flex flex-col justify-between overflow-hidden relative bg-white text-slate-900"
                       style={{
                         backgroundColor: sd.backgroundColor || '#FFFFFF',
                         color: sd.isDarkBackground ? '#F8FAFC' : '#0F172A'
@@ -749,18 +743,18 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
         )}
 
         {/* Center Presentation Stage */}
-        <main className="flex-1 flex flex-col min-h-0 min-w-0 overflow-auto bg-slate-950 items-center justify-center p-2 sm:p-4 lg:p-6 relative">
+        <main className="flex-1 flex flex-col min-h-0 min-w-0 overflow-auto bg-surface-subtle dark:bg-[#080A0E] items-center justify-center p-2 sm:p-4 lg:p-6 relative">
           {loading ? (
-            <div className="flex flex-col items-center justify-center text-slate-400 space-y-3">
-              <div className="w-10 h-10 border-3 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-              <p className="text-sm font-semibold text-slate-200">Rendering Presentation Deck...</p>
-              <p className="text-xs text-slate-500">Decoding master layouts, themes, shape matrices, and typography</p>
+            <div className="flex flex-col items-center justify-center text-muted-foreground space-y-3">
+              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+              <p className="text-sm font-medium text-foreground">Rendering Presentation Deck...</p>
+              <p className="text-xs text-muted-foreground">Decoding master layouts, themes, shape matrices, and typography</p>
             </div>
           ) : error || slides.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-center p-8 max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
-              <Presentation className="w-12 h-12 text-amber-500/80 mb-3" />
-              <h3 className="text-base font-semibold text-slate-200 mb-1">Unable to Load Presentation</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+            <div className="flex flex-col items-center justify-center text-center p-8 max-w-md bg-card border border-border rounded-xl">
+              <Presentation className="w-10 h-10 text-amber-500 mb-3" />
+              <h3 className="text-base font-semibold text-foreground mb-1">Unable to Load Presentation</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {error || 'No readable slide records were found in this presentation.'}
               </p>
             </div>
@@ -770,7 +764,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
               <div
                 className={`w-full ${
                   presentation?.aspectRatio === '4:3' ? 'aspect-[4/3] max-w-3xl' : 'aspect-[16/9]'
-                } max-h-[78vh] rounded-2xl border border-slate-700/80 shadow-2xl relative overflow-hidden transition-transform duration-150 [container-type:inline-size]`}
+                } max-h-[78vh] rounded-lg border border-border relative overflow-hidden transition-transform duration-150 [container-type:inline-size]`}
                 style={{
                   backgroundColor: currentSlide.backgroundColor || '#FFFFFF',
                   backgroundImage: currentSlide.backgroundImageUrl
@@ -789,11 +783,10 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                 {/* Render Mode A: Original Canvas Coordinate Layout (Edge to edge bounds) */}
                 {renderMode === 'canvas' && currentSlide.shapes.length > 0 ? (
                   <div className="absolute inset-0 w-full h-full overflow-hidden">
-                    {/* Render all positioned shapes at their exact coordinate transforms */}
                     {currentSlide.shapes.map(shape => renderCanvasShape(shape))}
 
                     {/* Bottom Status Tag */}
-                    <div className="absolute bottom-2.5 right-4 text-[10px] font-mono opacity-60 select-none pointer-events-none z-10">
+                    <div className="absolute bottom-2.5 right-4 text-[10px] font-mono tabular-nums opacity-60 select-none pointer-events-none z-10">
                       {currentSlide.slideNumber} / {slides.length}
                     </div>
                   </div>
@@ -802,7 +795,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                   <div className="w-full h-full flex flex-col justify-between p-6 sm:p-10 overflow-y-auto">
                     <div>
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-[11px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-md border border-current/20">
+                        <span className="text-[11px] font-mono tabular-nums font-bold uppercase tracking-widest px-2.5 py-1 rounded-md border border-current/20">
                           Slide {currentSlide.slideNumber} of {slides.length}
                         </span>
                         {currentSlide.subtitle && (
@@ -816,7 +809,6 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                         {currentSlide.title}
                       </h2>
 
-                      {/* Body Content Bullets & Shapes */}
                       <div className="space-y-3 max-w-3xl">
                         {currentSlide.shapes.map(sh => (
                           <div key={sh.id} className="space-y-1.5">
@@ -839,9 +831,8 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                         ))}
                       </div>
 
-                      {/* Embedded Table if any */}
                       {currentSlide.table && (
-                        <div className="mt-6 overflow-auto rounded-xl border border-current/20 shadow-sm">
+                        <div className="mt-6 overflow-auto rounded-lg border border-current/20">
                           <table className="w-full text-xs sm:text-sm border-collapse">
                             <tbody>
                               {currentSlide.table.rows.map((row, rIdx) => (
@@ -868,47 +859,47 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
               </div>
 
               {/* Bottom Presentation Control Bar */}
-              <div className="flex items-center justify-between w-full max-w-2xl bg-slate-900/90 border border-slate-800 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl gap-3">
+              <div className="flex items-center justify-between w-full max-w-2xl bg-card border border-border px-3.5 py-1.5 rounded-xl gap-3">
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setCurrentSlideIndex(prev => Math.max(0, prev - 1))}
                     disabled={currentSlideIndex === 0}
-                    className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     title="Previous slide (Left Arrow)"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
 
                   <button
                     onClick={() => setCurrentSlideIndex(prev => Math.min(slides.length - 1, prev + 1))}
                     disabled={currentSlideIndex >= slides.length - 1}
-                    className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     title="Next slide (Right Arrow / Space)"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-semibold text-slate-200">
+                  <span className="text-xs font-mono tabular-nums font-medium text-foreground">
                     Slide {currentSlideIndex + 1} / {slides.length}
                   </span>
                 </div>
 
                 {/* Presenter Timer Control */}
-                <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono">
-                  <Clock className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="text-slate-200">{formatTimer(elapsedSeconds)}</span>
+                <div className="flex items-center gap-2 bg-surface-subtle px-2.5 py-1 rounded-md border border-border text-xs font-mono tabular-nums">
+                  <Clock className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="text-foreground">{formatTimer(elapsedSeconds)}</span>
                   <button
                     onClick={() => setTimerRunning(prev => !prev)}
-                    className="text-slate-400 hover:text-white cursor-pointer ml-1"
+                    className="text-muted-foreground hover:text-foreground cursor-pointer ml-1"
                     title={timerRunning ? 'Pause Timer' : 'Start Timer'}
                   >
                     {timerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                   </button>
                   <button
                     onClick={() => setElapsedSeconds(0)}
-                    className="text-slate-400 hover:text-white cursor-pointer"
+                    className="text-muted-foreground hover:text-foreground cursor-pointer"
                     title="Reset Timer"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -919,24 +910,24 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
           ) : viewMode === 'grid' ? (
             /* Grid Sorter View Mode */
             <div className="w-full max-w-6xl overflow-y-auto p-4 flex-1">
-              <div className="flex items-center justify-between mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-100">Slide Sorter Deck</h3>
-                  <p className="text-xs text-slate-400">Click any slide thumbnail to inspect in full visual canvas mode</p>
+                  <h3 className="text-base font-semibold text-foreground">Slide Sorter</h3>
+                  <p className="text-xs text-muted-foreground">Click any slide thumbnail to inspect in canvas mode</p>
                 </div>
                 <div className="relative w-64">
-                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Search slides..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500"
+                    className="w-full h-8 bg-card border border-border rounded-lg pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {filteredSlides.map((sd, idx) => {
                   const actualIndex = slides.findIndex(s => s.id === sd.id);
                   const isSelected = actualIndex === currentSlideIndex;
@@ -948,17 +939,17 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                         setCurrentSlideIndex(actualIndex >= 0 ? actualIndex : idx);
                         setViewMode('slide');
                       }}
-                      className={`cursor-pointer bg-slate-900 border rounded-2xl p-4.5 hover:border-amber-500 transition-all transform hover:-translate-y-1 shadow-lg ${
-                        isSelected ? 'border-amber-500 ring-2 ring-amber-500/40' : 'border-slate-800'
+                      className={`cursor-pointer bg-card border rounded-xl p-3.5 hover:border-primary/60 transition-colors ${
+                        isSelected ? 'border-primary ring-1 ring-primary/30' : 'border-border'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-xs font-mono mb-2 text-slate-400">
-                        <span className="font-bold text-amber-400">Slide {sd.slideNumber}</span>
-                        <span className="text-[11px] text-slate-500">{sd.shapes.length} elements</span>
+                      <div className="flex items-center justify-between text-xs font-mono tabular-nums mb-2 text-muted-foreground">
+                        <span className="font-semibold text-primary">Slide {sd.slideNumber}</span>
+                        <span className="text-[11px]">{sd.shapes.length} elements</span>
                       </div>
 
                       <div
-                        className="aspect-[16/9] w-full rounded-xl border border-slate-700/80 p-3.5 flex flex-col justify-between overflow-hidden shadow-inner mb-3 bg-white text-slate-900"
+                        className="aspect-[16/9] w-full rounded-md border border-border p-3.5 flex flex-col justify-between overflow-hidden mb-2.5 bg-white text-slate-900"
                         style={{
                           backgroundColor: sd.backgroundColor || '#FFFFFF',
                           color: sd.isDarkBackground ? '#F8FAFC' : '#0F172A'
@@ -972,7 +963,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                         </div>
                       </div>
 
-                      <div className="text-xs text-slate-300 font-medium truncate">
+                      <div className="text-xs text-foreground font-medium truncate">
                         {sd.title}
                       </div>
                     </div>
@@ -982,37 +973,37 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
             </div>
           ) : (
             /* Outline Reader Mode */
-            <div className="w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 overflow-y-auto flex-1 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
+            <div className="w-full max-w-4xl bg-card border border-border rounded-xl p-6 sm:p-8 overflow-y-auto flex-1">
+              <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-100">Presentation Deck Outline</h3>
-                  <p className="text-xs text-slate-400">Complete extracted textual hierarchy and speaker notes</p>
+                  <h3 className="text-base font-semibold text-foreground">Presentation Outline</h3>
+                  <p className="text-xs text-muted-foreground">Extracted textual hierarchy and speaker notes</p>
                 </div>
                 <button
                   onClick={handleCopyOutline}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded-md text-xs transition-colors cursor-pointer"
                 >
-                  {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-950" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedText ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedText ? 'Copied Outline' : 'Copy All Text'}</span>
                 </button>
               </div>
 
-              <div className="space-y-6">
+              <div className="space-y-4">
                 {slides.map(sd => (
-                  <div key={sd.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800/80 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-mono text-amber-400 font-semibold">
+                  <div key={sd.id} className="p-4 rounded-lg bg-surface-subtle border border-border space-y-2">
+                    <div className="flex items-center justify-between text-xs font-mono tabular-nums text-primary font-semibold">
                       <span>Slide {sd.slideNumber}</span>
-                      {sd.subtitle && <span className="text-slate-400 italic font-sans">{sd.subtitle}</span>}
+                      {sd.subtitle && <span className="text-muted-foreground italic font-sans font-normal">{sd.subtitle}</span>}
                     </div>
-                    <h4 className="text-base font-bold text-slate-100">{sd.title}</h4>
-                    <ul className="list-disc list-inside space-y-1 text-xs text-slate-300 pl-2">
+                    <h4 className="text-sm font-semibold text-foreground">{sd.title}</h4>
+                    <ul className="list-disc list-inside space-y-1 text-xs text-muted-foreground pl-2">
                       {sd.rawText.slice(1).map((t, idx) => (
                         <li key={idx}>{t}</li>
                       ))}
                     </ul>
                     {sd.notes && (
-                      <div className="mt-3 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/90">
-                        <span className="font-bold block mb-0.5">Speaker Notes:</span>
+                      <div className="mt-3 p-2.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-200">
+                        <span className="font-semibold block mb-0.5">Speaker Notes:</span>
                         {sd.notes}
                       </div>
                     )}
@@ -1025,22 +1016,22 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
 
         {/* Right Speaker Notes Drawer */}
         {showNotes && currentSlide && viewMode === 'slide' && (
-          <aside className="w-64 sm:w-72 lg:w-80 bg-slate-900/95 border-l border-slate-800 flex flex-col min-h-0 shrink-0 z-5 shadow-2xl">
-            <div className="p-3 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
-              <div className="flex items-center gap-1.5 font-semibold text-amber-400">
-                <MessageSquare className="w-3.5 h-3.5" />
+          <aside className="w-64 sm:w-72 lg:w-80 bg-card border-l border-border flex flex-col min-h-0 shrink-0 z-5">
+            <div className="px-3 py-2 border-b border-border flex items-center justify-between text-xs text-foreground">
+              <div className="flex items-center gap-1.5 font-semibold">
+                <MessageSquare className="w-3.5 h-3.5 text-amber-500" />
                 <span>Speaker Notes</span>
               </div>
-              <span className="text-[11px] font-mono text-slate-400">Slide {currentSlide.slideNumber}</span>
+              <span className="text-[11px] font-mono tabular-nums text-muted-foreground">Slide {currentSlide.slideNumber}</span>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 text-xs leading-relaxed text-slate-300">
+            <div className="flex-1 overflow-y-auto p-4 text-xs leading-relaxed text-foreground">
               {currentSlide.notes ? (
-                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 whitespace-pre-wrap">
+                <div className="p-3 bg-surface-subtle rounded-lg border border-border whitespace-pre-wrap">
                   {currentSlide.notes}
                 </div>
               ) : (
-                <p className="text-slate-500 italic">
+                <p className="text-muted-foreground italic">
                   No presenter notes recorded for this slide in the presentation.
                 </p>
               )}

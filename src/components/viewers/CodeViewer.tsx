@@ -23,7 +23,6 @@ import {
   ChevronDown,
   Trash2,
   Clock,
-  Sparkles,
   AlertCircle,
   Save,
   RefreshCw,
@@ -222,7 +221,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   const lines = useMemo(() => code.split('\n'), [code]);
   const totalLines = lines.length;
 
-  // Search Matches calculation
+  // Search Matches calculation (capped at 2,000 matches for instant responsiveness)
   const searchMatches = useMemo(() => {
     if (!searchTerm) return [];
     const matches: { index: number; line: number; col: number; length: number }[] = [];
@@ -230,35 +229,45 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
     const source = isCaseSensitive ? code : code.toLowerCase();
 
     let pos = 0;
+    let currentLine = 1;
+    let lastPos = 0;
     while ((pos = source.indexOf(term, pos)) !== -1) {
-      // Calculate line and col
-      const prevText = code.substring(0, pos);
-      const lineNum = prevText.split('\n').length;
-      const lastNewLine = prevText.lastIndexOf('\n');
+      for (let i = lastPos; i < pos; i++) {
+        if (source.charCodeAt(i) === 10) currentLine++;
+      }
+      lastPos = pos;
+      const lastNewLine = source.lastIndexOf('\n', pos - 1);
       const colNum = lastNewLine === -1 ? pos + 1 : pos - lastNewLine;
 
       matches.push({
         index: pos,
-        line: lineNum,
+        line: currentLine,
         col: colNum,
         length: term.length
       });
+      if (matches.length >= 2000) break;
       pos += term.length || 1;
     }
     return matches;
   }, [code, searchTerm, isCaseSensitive]);
 
-  // Syntax highlighting
+  // Syntax highlighting (bypass synchronous highlight.js AST on huge files >200KB / >5000 lines to keep 60fps)
+  const isLargeFile = code.length > 200_000 || totalLines > 5000;
   const highlightedCode = useMemo(() => {
+    const escapeHtml = (str: string) =>
+      str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (isLargeFile) {
+      return escapeHtml(code);
+    }
     try {
       if (language && hljs.getLanguage(language)) {
         return hljs.highlight(code, { language }).value;
       }
       return hljs.highlightAuto(code).value;
-    } catch (e) {
-      return code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    } catch {
+      return escapeHtml(code);
     }
-  }, [code, language]);
+  }, [code, language, isLargeFile]);
 
   // Synchronized scroll handler
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
@@ -673,20 +682,20 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   const currentFontFamily = FONT_FAMILY_CLASSES[fontFamily];
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 min-w-0 bg-white dark:bg-[#1e2227] text-slate-800 dark:text-slate-100 font-mono overflow-hidden transition-colors relative select-text">
+    <div className="flex flex-col flex-1 h-full min-h-0 min-w-0 bg-background text-foreground font-mono overflow-hidden transition-colors relative select-text">
       {/* 1. Streamlined Single-Row Editor Toolbar */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-100 dark:bg-[#21252b] border-b border-slate-200 dark:border-slate-700/80 gap-2 z-20 shrink-0 select-none shadow-2xs overflow-x-auto no-scrollbar">
+      <div className="flex items-center justify-between px-3 py-1 bg-background border-b border-border/60 gap-2 z-20 shrink-0 select-none overflow-x-auto no-scrollbar min-h-9">
         {/* Left Action Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Primary Run Code Sandbox Button & Unified Language/Runner Selector */}
-          <div className="flex items-center gap-0.5 bg-slate-800/90 p-0.5 rounded-lg border border-slate-700/80">
+          <div className="flex items-center gap-0.5 bg-surface-subtle p-0.5 rounded-md border border-border">
             <button
               onClick={handleRunCode}
               disabled={isRunning}
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-md text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-40"
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 h-6 rounded-sm text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
               title={`Run in ${selectedRunner.toUpperCase()} Sandbox (Ctrl+Enter)`}
             >
-              <Play className={`w-3.5 h-3.5 fill-current ${isRunning ? 'animate-spin' : ''}`} />
+              <Play className={`w-3 h-3 fill-current ${isRunning ? 'animate-spin' : ''}`} />
               <span>{isRunning ? 'Running...' : 'Run'}</span>
             </button>
 
@@ -698,36 +707,36 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                 setLanguage(newLang);
                 setSelectedRunner(detectRunner(filename, newLang));
               }}
-              className="bg-transparent text-slate-200 text-xs px-2 py-0.5 rounded focus:outline-none cursor-pointer border-none font-medium hover:text-white"
+              className="bg-transparent text-foreground text-xs px-2 py-0.5 rounded focus:outline-none cursor-pointer border-none font-medium"
               title="Select Language & Execution Engine"
             >
-              <option value="typescript" className="bg-slate-900 text-slate-100">TypeScript</option>
-              <option value="javascript" className="bg-slate-900 text-slate-100">JavaScript</option>
-              <option value="python" className="bg-slate-900 text-slate-100">Python</option>
-              <option value="html" className="bg-slate-900 text-slate-100">HTML</option>
-              <option value="css" className="bg-slate-900 text-slate-100">CSS</option>
-              <option value="scss" className="bg-slate-900 text-slate-100">SCSS</option>
-              <option value="json" className="bg-slate-900 text-slate-100">JSON</option>
-              <option value="sql" className="bg-slate-900 text-slate-100">SQL</option>
-              <option value="bash" className="bg-slate-900 text-slate-100">Bash</option>
-              <option value="markdown" className="bg-slate-900 text-slate-100">Markdown</option>
-              <option value="xml" className="bg-slate-900 text-slate-100">XML / SVG</option>
-              <option value="yaml" className="bg-slate-900 text-slate-100">YAML</option>
-              <option value="java" className="bg-slate-900 text-slate-100">Java</option>
-              <option value="cpp" className="bg-slate-900 text-slate-100">C / C++</option>
-              <option value="rust" className="bg-slate-900 text-slate-100">Rust</option>
-              <option value="go" className="bg-slate-900 text-slate-100">Go</option>
-              <option value="php" className="bg-slate-900 text-slate-100">PHP</option>
-              <option value="ruby" className="bg-slate-900 text-slate-100">Ruby</option>
-              <option value="ini" className="bg-slate-900 text-slate-100">INI / TOML</option>
-              <option value="plaintext" className="bg-slate-900 text-slate-100">Plain Text</option>
+              <option value="typescript" className="bg-popover text-popover-foreground">TypeScript</option>
+              <option value="javascript" className="bg-popover text-popover-foreground">JavaScript</option>
+              <option value="python" className="bg-popover text-popover-foreground">Python</option>
+              <option value="html" className="bg-popover text-popover-foreground">HTML</option>
+              <option value="css" className="bg-popover text-popover-foreground">CSS</option>
+              <option value="scss" className="bg-popover text-popover-foreground">SCSS</option>
+              <option value="json" className="bg-popover text-popover-foreground">JSON</option>
+              <option value="sql" className="bg-popover text-popover-foreground">SQL</option>
+              <option value="bash" className="bg-popover text-popover-foreground">Bash</option>
+              <option value="markdown" className="bg-popover text-popover-foreground">Markdown</option>
+              <option value="xml" className="bg-popover text-popover-foreground">XML / SVG</option>
+              <option value="yaml" className="bg-popover text-popover-foreground">YAML</option>
+              <option value="java" className="bg-popover text-popover-foreground">Java</option>
+              <option value="cpp" className="bg-popover text-popover-foreground">C / C++</option>
+              <option value="rust" className="bg-popover text-popover-foreground">Rust</option>
+              <option value="go" className="bg-popover text-popover-foreground">Go</option>
+              <option value="php" className="bg-popover text-popover-foreground">PHP</option>
+              <option value="ruby" className="bg-popover text-popover-foreground">Ruby</option>
+              <option value="ini" className="bg-popover text-popover-foreground">INI / TOML</option>
+              <option value="plaintext" className="bg-popover text-popover-foreground">Plain Text</option>
             </select>
 
             {/* Code Runners Directory / Guide Button */}
             {onOpenRunnersGuide && (
               <button
                 onClick={onOpenRunnersGuide}
-                className="p-1 text-slate-400 hover:text-emerald-400 hover:bg-slate-700/60 rounded transition-colors cursor-pointer"
+                className="p-1 text-muted-foreground hover:text-primary hover:bg-muted rounded transition-colors cursor-pointer"
                 title="Supported Code Runners Guide & Engine Specs"
               >
                 <HelpCircle className="w-3.5 h-3.5" />
@@ -735,16 +744,16 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
             )}
           </div>
 
-          <div className="h-4 w-px bg-slate-700/60 mx-0.5 hidden sm:block" />
+          <div className="h-4 w-px bg-border mx-0.5 hidden sm:block" />
 
           {/* Format Code Button */}
           <button
             onClick={handleFormatCode}
             disabled={isFormatting || isReadOnly}
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-40"
+            className="flex items-center gap-1.5 bg-surface-subtle hover:bg-muted text-foreground border border-border px-2.5 h-7 rounded-md text-xs font-sans font-medium transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
             title="Format Code with Prettier (Shift+Alt+F)"
           >
-            <Sparkles className={`w-3.5 h-3.5 text-purple-400 ${isFormatting ? 'animate-spin' : ''}`} />
+            <AlignLeft className={`w-3.5 h-3.5 text-primary ${isFormatting ? 'animate-spin' : ''}`} />
             <span>{isFormatting ? 'Formatting...' : 'Format'}</span>
           </button>
 
@@ -752,10 +761,10 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           <button
             onClick={handleSaveCode}
             disabled={isSaving}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2.5 h-7 rounded-md text-xs font-sans font-medium border transition-colors cursor-pointer whitespace-nowrap ${
               hasUnsavedChanges
-                ? 'bg-amber-600 hover:bg-amber-500 text-white border-amber-500 shadow-xs'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                ? 'bg-amber-600 hover:bg-amber-500 text-white border-amber-500'
+                : 'bg-surface-subtle hover:bg-muted text-foreground border-border'
             }`}
             title="Save Changes to Disk (Ctrl+S / Cmd+S)"
           >
@@ -767,10 +776,10 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           {!fileHandle && (
             <button
               onClick={handleSaveCode}
-              className="flex items-center gap-1 text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700 border border-slate-700 cursor-pointer"
+              className="flex items-center gap-1 text-[11px] font-mono px-2 h-7 rounded-md bg-surface-subtle text-muted-foreground hover:text-foreground hover:bg-muted border border-border cursor-pointer whitespace-nowrap"
               title="Connect this file to local disk for automatic real-time sync"
             >
-              <HardDrive className="w-3 h-3 text-slate-400" />
+              <HardDrive className="w-3 h-3" />
               <span>Link Disk</span>
             </button>
           )}
@@ -780,7 +789,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
             <button
               onClick={handleReload}
               disabled={isReloading}
-              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs cursor-pointer"
+              className="w-7 h-7 flex items-center justify-center bg-surface-subtle hover:bg-muted text-foreground border border-border rounded-md text-xs cursor-pointer"
               title="Force Reload from Disk"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isReloading ? 'animate-spin' : ''}`} />
@@ -791,10 +800,10 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           {onOpenNpmTester && (
             <button
               onClick={onOpenNpmTester}
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer"
+              className="flex items-center gap-1.5 bg-surface-subtle hover:bg-muted text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2.5 h-7 rounded-md text-xs font-sans font-medium transition-colors cursor-pointer whitespace-nowrap"
               title="Open NPM Package Tester & Live CDN Playground"
             >
-              <Package className="w-3.5 h-3.5 text-amber-400" />
+              <Package className="w-3.5 h-3.5 text-amber-500" />
               <span>NPM Playground</span>
             </button>
           )}
@@ -803,10 +812,10 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           {isHtmlCapable && onSwitchToLivePreview && (
             <button
               onClick={onSwitchToLivePreview}
-              className="flex items-center gap-1.5 bg-blue-600/90 hover:bg-blue-500 text-white px-2.5 py-1 rounded-lg text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground px-2.5 h-7 rounded-md text-xs font-sans font-medium transition-colors cursor-pointer whitespace-nowrap"
               title="Open in Live HTML Sandbox Preview"
             >
-              <Globe className="w-3.5 h-3.5 text-blue-200" />
+              <Globe className="w-3.5 h-3.5" />
               <span>Live Preview</span>
             </button>
           )}
@@ -814,10 +823,10 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           {isSqlCapable && onSwitchToDatabase && (
             <button
               onClick={onSwitchToDatabase}
-              className="flex items-center gap-1.5 bg-teal-600/90 hover:bg-teal-500 text-white px-2.5 py-1 rounded-lg text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 h-7 rounded-md text-xs font-sans font-medium transition-colors cursor-pointer whitespace-nowrap"
               title="Execute SQL queries in interactive Database Studio"
             >
-              <Database className="w-3.5 h-3.5 text-teal-200" />
+              <Database className="w-3.5 h-3.5" />
               <span>SQL Studio</span>
             </button>
           )}
@@ -828,10 +837,10 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           {/* Format Notification Toast Banner */}
           {formatMessage && (
             <div
-              className={`animate-in fade-in slide-in-from-top-1 px-2.5 py-0.5 rounded-lg text-[11px] flex items-center gap-1 border ${
+              className={`animate-in fade-in slide-in-from-top-1 px-2.5 py-0.5 rounded-md text-[11px] font-sans flex items-center gap-1 border ${
                 formatMessage.isError
-                  ? 'bg-red-950/80 text-red-300 border-red-800'
-                  : 'bg-indigo-950/80 text-indigo-200 border-indigo-700'
+                  ? 'bg-destructive/15 text-destructive border-destructive/30'
+                  : 'bg-primary/15 text-primary border-primary/30'
               }`}
             >
               <span>{formatMessage.text}</span>
@@ -841,29 +850,20 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           {/* Search Toggle */}
           <button
             onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer border ${
-              isSearchOpen ? 'bg-cyan-600 text-white border-cyan-500' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700'
+            className={`w-7 h-7 flex items-center justify-center rounded-md text-xs transition-colors cursor-pointer border ${
+              isSearchOpen ? 'bg-primary text-primary-foreground border-primary' : 'bg-surface-subtle text-muted-foreground hover:text-foreground hover:bg-muted border-border'
             }`}
             title="Find and Replace (Ctrl+F)"
           >
             <Search className="w-3.5 h-3.5" />
           </button>
 
-          {/* Copy Code Button */}
-          <button
-            onClick={handleCopy}
-            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs cursor-pointer transition-colors"
-            title="Copy entire code to clipboard"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-          </button>
-
           {/* Editor Settings Dropdown */}
           <div className="relative">
             <button
               onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-              className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer border ${
-                isSettingsOpen ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700'
+              className={`w-7 h-7 flex items-center justify-center rounded-md text-xs transition-colors cursor-pointer border ${
+                isSettingsOpen ? 'bg-primary text-primary-foreground border-primary' : 'bg-surface-subtle text-muted-foreground hover:text-foreground hover:bg-muted border-border'
               }`}
               title="Editor & Typography Settings"
             >
@@ -872,15 +872,15 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
             {/* Settings Modal Popover */}
             {isSettingsOpen && (
-              <div className="absolute right-0 top-9 w-72 bg-[#21252b] border border-slate-700 rounded-2xl shadow-2xl p-4 z-50 text-xs space-y-3.5 text-slate-200 animate-in fade-in zoom-in-95">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-700">
-                  <span className="font-semibold text-xs flex items-center gap-1.5 text-white">
-                    <Settings2 className="w-3.5 h-3.5 text-cyan-400" />
+              <div className="absolute right-0 top-9 w-72 bg-popover border border-border rounded-lg shadow-md p-4 z-50 text-xs space-y-3.5 text-popover-foreground font-sans animate-in fade-in zoom-in-95">
+                <div className="flex items-center justify-between pb-2 border-b border-border">
+                  <span className="font-semibold text-xs flex items-center gap-1.5 text-foreground">
+                    <Settings2 className="w-3.5 h-3.5 text-primary" />
                     Editor & Format Settings
                   </span>
                   <button
                     onClick={() => setIsSettingsOpen(false)}
-                    className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-slate-200 cursor-pointer"
+                    className="p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -888,9 +888,9 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
                 {/* Line Height Option */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                     <span>Line Height / Spacing</span>
-                    <span className="font-mono text-cyan-400">{currentLineHeight}x</span>
+                    <span className="font-mono tabular-nums text-primary">{currentLineHeight}x</span>
                   </div>
                   <div className="grid grid-cols-4 gap-1">
                     {(['compact', 'normal', 'relaxed', 'spacious'] as LineHeightOption[]).map(lh => (
@@ -900,10 +900,10 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                           setLineHeight(lh);
                           localStorage.setItem('omni_editor_lineheight', lh);
                         }}
-                        className={`py-1 rounded-md text-[10px] text-center border capitalize cursor-pointer transition-all ${
+                        className={`py-1 rounded-md text-[10px] text-center border capitalize cursor-pointer transition-colors ${
                           lineHeight === lh
-                            ? 'border-cyan-500 bg-cyan-950/60 text-cyan-300 font-bold'
-                            : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300'
+                            ? 'border-primary bg-primary/15 text-primary font-semibold'
+                            : 'border-border bg-surface-subtle hover:bg-muted text-foreground'
                         }`}
                       >
                         {lh}
@@ -914,9 +914,9 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
                 {/* Font Size Option */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                     <span>Font Size</span>
-                    <span className="font-mono text-cyan-400">{fontSize}px</span>
+                    <span className="font-mono tabular-nums text-primary">{fontSize}px</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -925,7 +925,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                         setFontSize(next);
                         localStorage.setItem('omni_editor_fontsize', next.toString());
                       }}
-                      className="p-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg cursor-pointer"
+                      className="p-1.5 bg-surface-subtle hover:bg-muted border border-border rounded-md cursor-pointer"
                     >
                       <ZoomOut className="w-3.5 h-3.5" />
                     </button>
@@ -939,7 +939,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                         setFontSize(val);
                         localStorage.setItem('omni_editor_fontsize', val.toString());
                       }}
-                      className="flex-1 accent-cyan-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer"
+                      className="flex-1 accent-primary h-1.5 bg-surface-elevated rounded-lg cursor-pointer"
                     />
                     <button
                       onClick={() => {
@@ -947,7 +947,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                         setFontSize(next);
                         localStorage.setItem('omni_editor_fontsize', next.toString());
                       }}
-                      className="p-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg cursor-pointer"
+                      className="p-1.5 bg-surface-subtle hover:bg-muted border border-border rounded-md cursor-pointer"
                     >
                       <ZoomIn className="w-3.5 h-3.5" />
                     </button>
@@ -956,9 +956,9 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
                 {/* Font Family Option */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                     <label>Monospace Font</label>
-                    <span className="text-[10px] text-cyan-400 font-mono capitalize">{fontFamily}</span>
+                    <span className="text-[10px] text-primary font-mono capitalize">{fontFamily}</span>
                   </div>
                   <select
                     value={fontFamily}
@@ -967,7 +967,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                       setFontFamily(f);
                       localStorage.setItem('omni_editor_font', f);
                     }}
-                    className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg cursor-pointer focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-surface-subtle border border-border text-foreground text-xs px-2.5 py-1.5 rounded-md cursor-pointer focus:outline-none focus:border-primary"
                   >
                     <option value="jetbrains">JetBrains Mono (Default)</option>
                     <option value="fira">Fira Code (Ligatures)</option>
@@ -983,7 +983,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
                   {/* Live Font Preview Box */}
                   <div
-                    className="mt-1 px-2.5 py-1.5 bg-slate-900/90 border border-slate-800 rounded-lg text-xs text-cyan-300 overflow-hidden text-ellipsis whitespace-nowrap"
+                    className="mt-1 px-2.5 py-1.5 bg-[#161A22] border border-border rounded-md text-xs text-primary overflow-hidden text-ellipsis whitespace-nowrap"
                     style={{
                       fontFamily: currentFontFamily,
                       fontSize: `${Math.min(14, fontSize)}px`,
@@ -995,13 +995,13 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                 </div>
 
                 {/* Tab Width & Features */}
-                <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-700">
+                <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-border">
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-400">Tab Indent</span>
+                    <span className="text-[11px] text-muted-foreground">Tab Indent</span>
                     <select
                       value={tabWidth}
                       onChange={e => setTabWidth(parseInt(e.target.value, 10))}
-                      className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs px-2 py-1 rounded-lg cursor-pointer"
+                      className="w-full bg-surface-subtle border border-border text-foreground text-xs px-2 py-1 rounded-md cursor-pointer"
                     >
                       <option value={2}>2 Spaces</option>
                       <option value={4}>4 Spaces</option>
@@ -1010,13 +1010,13 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-400">Ligatures</span>
+                    <span className="text-[11px] text-muted-foreground">Ligatures</span>
                     <button
                       onClick={() => setFontLigatures(!fontLigatures)}
-                      className={`w-full py-1 rounded-lg text-xs font-medium border text-center cursor-pointer transition-all ${
+                      className={`w-full py-1 rounded-md text-xs font-medium border text-center cursor-pointer transition-colors ${
                         fontLigatures
-                          ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300'
-                          : 'bg-slate-800 border-slate-700 text-slate-400'
+                          ? 'bg-primary/15 border-primary text-primary'
+                          : 'bg-surface-subtle border-border text-muted-foreground'
                       }`}
                     >
                       {fontLigatures ? 'On' : 'Off'}
@@ -1024,13 +1024,13 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-400">Word Wrap</span>
+                    <span className="text-[11px] text-muted-foreground">Word Wrap</span>
                     <button
                       onClick={() => setWordWrap(!wordWrap)}
-                      className={`w-full py-1 rounded-lg text-xs font-medium border text-center cursor-pointer transition-all ${
+                      className={`w-full py-1 rounded-md text-xs font-medium border text-center cursor-pointer transition-colors ${
                         wordWrap
-                          ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300'
-                          : 'bg-slate-800 border-slate-700 text-slate-400'
+                          ? 'bg-primary/15 border-primary text-primary'
+                          : 'bg-surface-subtle border-border text-muted-foreground'
                       }`}
                     >
                       {wordWrap ? 'On' : 'Off'}
@@ -1039,13 +1039,13 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                 </div>
 
                 {/* Read-Only mode toggle */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-700">
-                  <span className="text-[11px] text-slate-400">Read-Only View</span>
+                <div className="flex items-center justify-between pt-2 border-t border-border">
+                  <span className="text-[11px] text-muted-foreground">Read-Only View</span>
                   <input
                     type="checkbox"
                     checked={isReadOnly}
                     onChange={e => setIsReadOnly(e.target.checked)}
-                    className="accent-cyan-500 cursor-pointer"
+                    className="accent-primary cursor-pointer"
                   />
                 </div>
               </div>
@@ -1055,10 +1055,10 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           {/* Copy Button */}
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground px-2.5 h-7 rounded-md text-xs font-medium transition-colors cursor-pointer"
             title="Copy all code to clipboard"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
@@ -1066,11 +1066,11 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
       {/* 2. Floating / Docked Find & Replace Bar */}
       {isSearchOpen && (
-        <div className="flex flex-wrap items-center justify-between px-3 py-2 bg-[#282c34] border-b border-slate-700 z-20 text-xs gap-2 animate-in fade-in slide-in-from-top-2">
+        <div className="flex flex-wrap items-center justify-between px-3 py-1.5 bg-card border-b border-border z-20 text-xs gap-2 animate-in fade-in slide-in-from-top-2">
           <div className="flex items-center gap-2 flex-wrap flex-1">
             {/* Find Input */}
-            <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs">
-              <Search className="w-3.5 h-3.5 text-slate-400 mr-1.5" />
+            <div className="flex items-center bg-surface-subtle border border-border rounded-md px-2.5 h-7 text-xs focus-within:border-primary">
+              <Search className="w-3.5 h-3.5 text-muted-foreground mr-1.5" />
               <input
                 type="text"
                 placeholder="Find in file..."
@@ -1086,17 +1086,17 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                   }
                   if (e.key === 'Escape') setIsSearchOpen(false);
                 }}
-                className="bg-transparent text-slate-100 focus:outline-none w-36 md:w-52"
+                className="bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none w-36 md:w-52"
                 autoFocus
               />
-              <span className="text-[10px] text-slate-400 font-mono ml-1">
+              <span className="text-[10px] text-muted-foreground font-mono tabular-nums ml-1">
                 {searchMatches.length > 0 ? `${activeMatchIndex + 1}/${searchMatches.length}` : '0 results'}
               </span>
             </div>
 
             {/* Replace Input */}
-            <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs">
-              <Replace className="w-3.5 h-3.5 text-slate-400 mr-1.5" />
+            <div className="flex items-center bg-surface-subtle border border-border rounded-md px-2.5 h-7 text-xs focus-within:border-primary">
+              <Replace className="w-3.5 h-3.5 text-muted-foreground mr-1.5" />
               <input
                 type="text"
                 placeholder="Replace with..."
@@ -1105,7 +1105,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                 onKeyDown={e => {
                   if (e.key === 'Enter') handleReplaceOne();
                 }}
-                className="bg-transparent text-slate-100 focus:outline-none w-36 md:w-52"
+                className="bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none w-36 md:w-52"
               />
             </div>
 
@@ -1114,7 +1114,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
               <button
                 onClick={handlePrevMatch}
                 disabled={searchMatches.length === 0}
-                className="p-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 border border-slate-700 cursor-pointer disabled:opacity-30"
+                className="w-7 h-7 flex items-center justify-center bg-surface-subtle hover:bg-muted rounded-md text-muted-foreground hover:text-foreground border border-border cursor-pointer disabled:opacity-30"
                 title="Previous Match (Shift+Enter)"
               >
                 <ArrowUp className="w-3.5 h-3.5" />
@@ -1122,15 +1122,15 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
               <button
                 onClick={handleNextMatch}
                 disabled={searchMatches.length === 0}
-                className="p-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 border border-slate-700 cursor-pointer disabled:opacity-30"
+                className="w-7 h-7 flex items-center justify-center bg-surface-subtle hover:bg-muted rounded-md text-muted-foreground hover:text-foreground border border-border cursor-pointer disabled:opacity-30"
                 title="Next Match (Enter)"
               >
                 <ArrowDown className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setIsCaseSensitive(!isCaseSensitive)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
-                  isCaseSensitive ? 'bg-cyan-950 text-cyan-300 border-cyan-500' : 'bg-slate-800 text-slate-400 border-slate-700'
+                className={`px-2 h-7 rounded-md text-[10px] font-bold border cursor-pointer ${
+                  isCaseSensitive ? 'bg-primary/15 text-primary border-primary' : 'bg-surface-subtle text-muted-foreground hover:text-foreground border-border'
                 }`}
                 title="Match Case (Aa)"
               >
@@ -1143,14 +1143,14 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
               <button
                 onClick={handleReplaceOne}
                 disabled={searchMatches.length === 0 || isReadOnly}
-                className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded text-[11px] cursor-pointer disabled:opacity-30"
+                className="px-2.5 h-7 bg-surface-subtle hover:bg-muted text-foreground border border-border rounded-md text-[11px] cursor-pointer disabled:opacity-30"
               >
                 Replace
               </button>
               <button
                 onClick={handleReplaceAll}
                 disabled={searchMatches.length === 0 || isReadOnly}
-                className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded text-[11px] cursor-pointer disabled:opacity-30"
+                className="px-2.5 h-7 bg-surface-subtle hover:bg-muted text-foreground border border-border rounded-md text-[11px] cursor-pointer disabled:opacity-30"
               >
                 Replace All
               </button>
@@ -1159,7 +1159,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
           <button
             onClick={() => setIsSearchOpen(false)}
-            className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-slate-200 cursor-pointer"
+            className="p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -1167,12 +1167,12 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
       )}
 
       {/* 3. Main Synchronized Code Editor Area */}
-      <div className="flex-1 flex min-h-0 min-w-0 relative overflow-hidden bg-white dark:bg-[#282c34]">
+      <div className="flex-1 flex min-h-0 min-w-0 relative overflow-hidden bg-[#161A22]">
         {/* Line Numbers Gutter */}
         {showLineNumbers && (
           <div
             ref={gutterRef}
-            className="select-none text-right pr-3 pl-2 py-3 text-slate-400 dark:text-slate-500 border-r border-slate-200 dark:border-slate-700/60 font-mono overflow-hidden shrink-0 bg-slate-100 dark:bg-[#21252b] z-10"
+            className="select-none text-right pr-3 pl-2 py-3 text-zinc-500 border-r border-zinc-800/80 font-mono tabular-nums overflow-hidden shrink-0 bg-[#12151C] z-10"
             style={{
               fontSize: `${fontSize}px`,
               lineHeight: currentLineHeight,
@@ -1189,7 +1189,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                 <div
                   key={idx}
                   className={`transition-colors ${
-                    isCurrentLine ? 'text-cyan-400 font-bold' : isMatchLine ? 'text-amber-400 font-semibold' : ''
+                    isCurrentLine ? 'text-primary font-semibold' : isMatchLine ? 'text-amber-400 font-semibold' : ''
                   }`}
                 >
                   {lineNum}
@@ -1216,7 +1216,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
             }}
           >
             <pre
-              className="m-0 p-0 bg-transparent"
+              className="m-0 p-0 !bg-transparent"
               style={{
                 fontFamily: currentFontFamily,
                 fontSize: `${fontSize}px`,
@@ -1243,7 +1243,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
             autoCapitalize="off"
             autoComplete="off"
             autoCorrect="off"
-            className={`absolute inset-0 w-full h-full p-3 bg-transparent text-transparent caret-cyan-400 selection:bg-cyan-600/30 selection:text-white resize-none focus:outline-none ${
+            className={`absolute inset-0 w-full h-full p-3 bg-transparent text-transparent caret-primary selection:bg-primary/30 selection:text-white resize-none focus:outline-none ${
               wordWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre overflow-auto'
             }`}
             style={{
@@ -1259,30 +1259,30 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
       {/* 4. Interactive Sandbox Execution Console Drawer */}
       {isConsoleOpen && (
-        <div className="border-t border-slate-700 bg-slate-950 text-slate-200 flex flex-col shrink-0 max-h-72 z-30 shadow-2xl transition-all">
-          <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-xs font-mono select-none">
+        <div className="border-t border-zinc-800 bg-[#0B0D11] text-zinc-200 flex flex-col shrink-0 max-h-72 z-30 transition-all">
+          <div className="flex items-center justify-between px-3 py-1.5 bg-[#12151C] border-b border-zinc-800 text-xs font-mono select-none">
             <div className="flex items-center gap-2">
               <Terminal className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="font-semibold text-slate-200">Execution Output</span>
+              <span className="font-semibold text-zinc-200">Execution Output</span>
 
-              <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+              <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
                 {selectedRunner}
               </span>
 
               {executionTime !== null && (
-                <span className="flex items-center gap-1 text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+                <span className="flex items-center gap-1 text-[10px] font-mono tabular-nums text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded">
                   <Clock className="w-3 h-3 text-emerald-400" />
                   {executionTime.toFixed(1)} ms
                 </span>
               )}
 
               {executionStatus === 'success' && (
-                <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
+                <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
                   <Check className="w-3 h-3" /> Ready
                 </span>
               )}
               {executionStatus === 'error' && (
-                <span className="text-[10px] text-red-400 font-bold flex items-center gap-1">
+                <span className="text-[10px] text-red-400 font-semibold flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" /> Error
                 </span>
               )}
@@ -1291,21 +1291,21 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
             <div className="flex items-center gap-1">
               <button
                 onClick={handleRunCode}
-                className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-emerald-400 cursor-pointer"
+                className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-emerald-400 cursor-pointer"
                 title="Re-run code (Ctrl+Enter)"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setConsoleLogs([])}
-                className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-slate-200 cursor-pointer"
+                className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-zinc-200 cursor-pointer"
                 title="Clear console output"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setIsConsoleOpen(false)}
-                className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-slate-200 cursor-pointer"
+                className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-zinc-200 cursor-pointer"
                 title="Close console"
               >
                 <ChevronDown className="w-4 h-4" />
@@ -1315,38 +1315,38 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
 
           <div className="p-3 overflow-y-auto max-h-56 font-mono text-xs space-y-2 select-text">
             {consoleLogs.length === 0 ? (
-              <div className="text-slate-500 italic">No output. Press "Run Code" to execute.</div>
+              <div className="text-zinc-500 italic">No output. Press &quot;Run Code&quot; to execute.</div>
             ) : (
               consoleLogs.map(log => {
                 const badgeColor = {
-                  log: 'bg-slate-800 text-slate-300 border-slate-700',
-                  info: 'bg-blue-900/40 text-blue-300 border-blue-700',
-                  warn: 'bg-amber-900/40 text-amber-300 border-amber-700',
-                  error: 'bg-red-900/40 text-red-300 border-red-700',
-                  return: 'bg-emerald-900/40 text-emerald-300 border-emerald-700',
-                  table: 'bg-purple-900/40 text-purple-300 border-purple-700'
-                }[log.type] || 'bg-slate-800 text-slate-300 border-slate-700';
+                  log: 'bg-zinc-800 text-zinc-300 border-zinc-700',
+                  info: 'bg-blue-950/60 text-blue-300 border-blue-800',
+                  warn: 'bg-amber-950/60 text-amber-300 border-amber-800',
+                  error: 'bg-red-950/60 text-red-300 border-red-800',
+                  return: 'bg-emerald-950/60 text-emerald-300 border-emerald-800',
+                  table: 'bg-sky-950/60 text-sky-300 border-sky-800'
+                }[log.type] || 'bg-zinc-800 text-zinc-300 border-zinc-700';
 
                 return (
                   <div key={log.id} className="space-y-1">
                     <div className="flex items-start gap-2 leading-relaxed">
-                      <span className="text-[10px] text-slate-500 shrink-0 select-none pt-0.5">{log.time}</span>
+                      <span className="text-[10px] text-zinc-500 tabular-nums shrink-0 select-none pt-0.5">{log.time}</span>
                       <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded border font-semibold shrink-0 select-none ${badgeColor}`}>
                         {log.type}
                       </span>
-                      <pre className="text-slate-200 whitespace-pre-wrap break-all flex-1 font-mono text-xs m-0">
+                      <pre className="text-zinc-200 whitespace-pre-wrap break-all flex-1 font-mono text-xs m-0">
                         {log.content}
                       </pre>
                     </div>
 
                     {/* Rich Data Table Rendering (if tableData provided) */}
                     {log.tableData && log.tableData.columns && (
-                      <div className="ml-16 my-1.5 overflow-x-auto border border-slate-800 rounded-lg max-h-48">
-                        <table className="w-full text-left border-collapse text-[11px] font-mono">
+                      <div className="ml-16 my-1.5 overflow-x-auto border border-zinc-800 rounded-lg max-h-48">
+                        <table className="w-full text-left border-collapse text-[11px] font-mono tabular-nums">
                           <thead>
-                            <tr className="bg-slate-900 text-slate-300 border-b border-slate-800">
+                            <tr className="bg-[#12151C] text-zinc-300 border-b border-zinc-800">
                               {log.tableData.columns.map((col: string, i: number) => (
-                                <th key={i} className="p-1.5 px-2.5 font-semibold text-slate-400">
+                                <th key={i} className="p-1.5 px-2.5 font-semibold text-zinc-400">
                                   {col}
                                 </th>
                               ))}
@@ -1354,9 +1354,9 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                           </thead>
                           <tbody>
                             {log.tableData.rows.map((row: string[], ri: number) => (
-                              <tr key={ri} className="border-b border-slate-800/60 hover:bg-slate-900/50">
+                              <tr key={ri} className="border-b border-zinc-800/60 hover:bg-zinc-900/50">
                                 {row.map((cell: string, ci: number) => (
-                                  <td key={ci} className="p-1.5 px-2.5 text-slate-200">
+                                  <td key={ci} className="p-1.5 px-2.5 text-zinc-200">
                                     {cell}
                                   </td>
                                 ))}
@@ -1375,11 +1375,11 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
       )}
 
       {/* 5. Status Bar Footer */}
-      <footer className="flex items-center justify-between px-3 py-1 bg-slate-100 dark:bg-[#1e2227] border-t border-slate-200 dark:border-slate-700/80 text-[11px] text-slate-500 dark:text-slate-400 select-none shrink-0 font-mono z-20">
+      <footer className="flex items-center justify-between px-3 py-1 bg-card border-t border-border text-[11px] text-muted-foreground select-none shrink-0 font-mono tabular-nums z-20">
         <div className="flex items-center gap-3">
           <span>Ln {cursorPos.line}, Col {cursorPos.col}</span>
           {cursorPos.selectionLength > 0 && (
-            <span className="text-cyan-400 font-semibold">({cursorPos.selectionLength} chars selected)</span>
+            <span className="text-primary font-semibold">({cursorPos.selectionLength} chars selected)</span>
           )}
           <span className="hidden md:inline">{code.length.toLocaleString()} chars</span>
           <span className="hidden md:inline">{totalLines.toLocaleString()} lines</span>
@@ -1389,9 +1389,9 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           <span className="hidden sm:inline">Spaces: {tabWidth}</span>
           <span className="hidden sm:inline">UTF-8</span>
           <span className="hidden sm:inline">{lineHeight} spacing</span>
-          <span className="capitalize text-slate-300 font-semibold">{language}</span>
+          <span className="capitalize text-foreground font-semibold">{language}</span>
           {isReadOnly && (
-            <span className="text-amber-400 font-semibold flex items-center gap-1">
+            <span className="text-amber-500 font-semibold flex items-center gap-1">
               <Eye className="w-3 h-3" /> Read-Only
             </span>
           )}
