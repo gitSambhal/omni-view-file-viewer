@@ -90,8 +90,8 @@ export const CertificateViewer: React.FC<CertificateViewerProps> = ({
         <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
           <div className="space-y-4 max-w-4xl mx-auto">
             {pemBlocks.length === 0 ? (
-              <div className="bg-card border border-border rounded-lg p-6 text-center space-y-3">
-                <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center mx-auto">
+              <div className="bg-card border border-border rounded-[6px] p-6 text-center space-y-3">
+                <div className="w-10 h-10 rounded-[6px] bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center mx-auto">
                   <Lock className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
@@ -113,7 +113,7 @@ export const CertificateViewer: React.FC<CertificateViewerProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="bg-card border border-border rounded-lg p-5 space-y-4 overflow-hidden"
+                    className="bg-card border border-border rounded-[6px] p-5 space-y-4 overflow-hidden"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
                       <div className="flex items-center gap-3 min-w-0">
@@ -178,7 +178,7 @@ export const CertificateViewer: React.FC<CertificateViewerProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                      <span className="text-[10px] font-semibold text-muted-foreground ">
                         PEM Encoded Structure
                       </span>
                       <pre className="p-3 bg-surface-subtle border border-border rounded-md font-mono text-[11px] text-foreground overflow-x-auto max-h-48 select-all leading-relaxed">

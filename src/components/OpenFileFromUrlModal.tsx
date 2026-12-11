@@ -286,7 +286,7 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
         {/* Header */}
         <DialogHeader className="p-4 border-b border-border bg-muted/40 text-left">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+            <div className="p-2.5 rounded-[8px] bg-primary/10 text-primary">
               <Globe className="w-5 h-5" />
             </div>
             <div>
@@ -362,7 +362,7 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
             </div>
 
             {detectedConversion && (
-              <div className="p-2.5 rounded-lg bg-accent border border-primary/20 text-foreground flex items-center gap-2 text-[11px]">
+              <div className="p-2.5 rounded-[6px] bg-accent border border-primary/20 text-foreground flex items-center gap-2 text-[11px]">
                 <Link2 className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span>Detected GitHub / GitLab link! Converted to direct raw URL automatically.</span>
               </div>
@@ -387,7 +387,7 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
           </div>
 
           {/* Options: CORS Proxy */}
-          <div className="p-3 bg-card rounded-xl border border-border flex items-center justify-between">
+          <div className="p-3 bg-card rounded-[8px] border border-border flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
               <div>
@@ -407,7 +407,7 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
 
           {/* Error Banner */}
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive flex items-start gap-2.5">
+            <div className="p-3 rounded-[8px] bg-destructive/10 border border-destructive/20 text-destructive flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <span className="font-semibold text-xs block">Fetch Notice</span>
@@ -418,7 +418,7 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
 
           {/* Loading Progress State */}
           {isLoading && (
-            <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center gap-3">
+            <div className="p-3.5 rounded-[8px] bg-primary/10 border border-primary/20 text-primary flex items-center gap-3">
               <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
               <span className="text-xs font-medium">{statusMessage || 'Loading remote file...'}</span>
             </div>
@@ -437,9 +437,9 @@ export const OpenFileFromUrlModal: React.FC<OpenFileFromUrlModalProps> = ({
                   <button
                     key={preset.name}
                     onClick={() => handleApplyPreset(preset)}
-                    className="p-2.5 rounded-lg border border-border hover:border-primary/50 bg-card hover:bg-muted text-left transition-colors cursor-pointer group flex items-start gap-2.5"
+                    className="p-2.5 rounded-[6px] border border-border hover:border-primary/50 bg-card hover:bg-muted text-left transition-colors cursor-pointer group flex items-start gap-2.5"
                   >
-                    <div className="p-1.5 rounded-lg bg-muted text-muted-foreground group-hover:text-primary transition-colors shrink-0">
+                    <div className="p-1.5 rounded-[6px] bg-muted text-muted-foreground group-hover:text-primary transition-colors shrink-0">
                       <IconComponent className="w-3.5 h-3.5" />
                     </div>
                     <div className="truncate flex-1">

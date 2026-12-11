@@ -19,6 +19,9 @@ export function useTheme() {
 
   useEffect(() => {
     const root = document.documentElement;
+    // Switch every surface in one frame. Per-element transitions made
+    // the sidebar and footer lag behind the page.
+    root.classList.add('theme-switching');
     if (theme === 'dark') {
       root.classList.add('dark');
     } else {
@@ -27,6 +30,10 @@ export function useTheme() {
     // Remove any legacy custom attribute
     root.removeAttribute('data-design-system');
     localStorage.setItem('omniview_theme', theme);
+    // Force a style recalculation while transitions are off.
+    void root.offsetHeight;
+    const id = window.setTimeout(() => root.classList.remove('theme-switching'), 60);
+    return () => window.clearTimeout(id);
   }, [theme]);
 
   const toggleTheme = useCallback(() => {

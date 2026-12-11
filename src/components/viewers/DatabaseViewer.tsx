@@ -802,7 +802,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
             <p className="text-sm font-medium">Parsing and indexing database structure...</p>
           </div>
         ) : parseError ? (
-          <div className="p-6 m-4 bg-destructive/10 border border-destructive/30 rounded-xl text-destructive">
+          <div className="p-6 m-4 bg-destructive/10 border border-destructive/30 rounded-[8px] text-destructive">
             <div className="flex items-center gap-2 font-semibold mb-1">
               <AlertTriangle className="w-5 h-5" />
               <span>Database Parse Notice</span>
@@ -818,7 +818,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                 {dbParseResult && dbParseResult.tables.length > 0 && (
                   <div className="flex items-center justify-between px-3 py-1.5 bg-surface-subtle border-b border-border overflow-x-auto no-scrollbar gap-2 shrink-0">
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mr-1">
+                      <span className="text-[11px] font-medium text-muted-foreground  mr-1">
                         Tables:
                       </span>
                       {dbParseResult.tables.map(t => (
@@ -1076,7 +1076,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
               >
                 {/* Minimized Editor Dock (when Output is Maximized) */}
                 {consoleSectionFocus === 'output' && (
-                  <div className="shrink-0 flex items-center justify-between px-3 py-1.5 bg-card border border-border rounded-xl text-xs">
+                  <div className="shrink-0 flex items-center justify-between px-3 py-1.5 bg-card border border-border rounded-[8px] text-xs">
                     <div className="flex items-center gap-2 truncate">
                       <Code className="w-4 h-4 text-emerald-500 shrink-0" />
                       <span className="font-mono font-semibold text-foreground shrink-0">
@@ -1125,7 +1125,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                         ? { height: `calc(${splitPercent}% - 14px)` }
                         : { width: `calc(${splitPercent}% - 10px)` }
                     }
-                    className={`bg-card rounded-xl border border-border overflow-hidden flex flex-col transition-[height,width] duration-75 ${
+                    className={`bg-card rounded-[8px] border border-border overflow-hidden flex flex-col transition-[height,width] duration-75 ${
                       layoutOrientation === 'vertical' ? 'w-full min-h-[140px]' : 'h-full min-w-[260px]'
                     } ${consoleSectionFocus === 'editor' ? 'ring-1 ring-primary/40' : ''}`}
                   >
@@ -1338,7 +1338,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                       onMouseDown={handleStartResizing}
                       onTouchStart={handleStartResizing}
                       title="Drag to resize SQL Console and Results sections"
-                      className={`h-7 shrink-0 bg-surface-elevated hover:bg-primary/10 rounded-lg flex items-center justify-between px-3 cursor-row-resize select-none border border-border transition-colors group ${
+                      className={`h-7 shrink-0 bg-surface-elevated hover:bg-primary/10 rounded-[6px] flex items-center justify-between px-3 cursor-row-resize select-none border border-border transition-colors group ${
                         isDraggingResizer ? 'ring-1 ring-primary bg-primary/15' : ''
                       }`}
                     >
@@ -1411,7 +1411,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                       onMouseDown={handleStartResizing}
                       onTouchStart={handleStartResizing}
                       title="Drag to resize SQL Console and Results sections horizontally"
-                      className={`w-4 shrink-0 bg-surface-elevated hover:bg-primary/15 rounded-lg flex flex-col items-center justify-center cursor-col-resize select-none border border-border transition-colors group ${
+                      className={`w-4 shrink-0 bg-surface-elevated hover:bg-primary/15 rounded-[6px] flex flex-col items-center justify-center cursor-col-resize select-none border border-border transition-colors group ${
                         isDraggingResizer ? 'ring-1 ring-primary bg-primary/20' : ''
                       }`}
                     >
@@ -1422,7 +1422,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
 
                 {/* Minimized Output Dock (when Editor is Maximized) */}
                 {consoleSectionFocus === 'editor' && (
-                  <div className="shrink-0 flex items-center justify-between px-3 py-1.5 bg-card border border-border rounded-xl text-xs">
+                  <div className="shrink-0 flex items-center justify-between px-3 py-1.5 bg-card border border-border rounded-[8px] text-xs">
                     <div className="flex items-center gap-2">
                       <Table className="w-4 h-4 text-muted-foreground" />
                       <span className="font-mono tabular-nums text-muted-foreground font-medium">
@@ -1460,7 +1460,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                         ? { height: `calc(${100 - splitPercent}% - 14px)` }
                         : { width: `calc(${100 - splitPercent}% - 10px)` }
                     }
-                    className={`bg-card rounded-xl border border-border flex flex-col overflow-hidden transition-[height,width] duration-75 ${
+                    className={`bg-card rounded-[8px] border border-border flex flex-col overflow-hidden transition-[height,width] duration-75 ${
                       layoutOrientation === 'vertical' ? 'w-full min-h-[140px]' : 'h-full min-w-[260px]'
                     } ${consoleSectionFocus === 'output' ? 'ring-1 ring-primary/40' : ''}`}
                   >
@@ -1552,7 +1552,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
 
                     {/* Error Banner */}
                     {queryError && (
-                      <div className="p-2.5 mx-3 mt-2 bg-destructive/10 border border-destructive/30 rounded-lg text-destructive text-xs flex items-start gap-2 shrink-0">
+                      <div className="p-2.5 mx-3 mt-2 bg-destructive/10 border border-destructive/30 rounded-[6px] text-destructive text-xs flex items-start gap-2 shrink-0">
                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                         <div className="min-w-0">
                           <strong className="font-semibold block">Query Execution Error</strong>
@@ -1563,7 +1563,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
 
                     {/* Success Banner */}
                     {querySuccessMsg && !queryError && (
-                      <div className="p-2 mx-3 mt-2 bg-emerald-500/10 border border-emerald-500/25 rounded-lg text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 shrink-0">
+                      <div className="p-2 mx-3 mt-2 bg-emerald-500/10 border border-emerald-500/25 rounded-[6px] text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 shrink-0">
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span className="font-mono text-[11px]">{querySuccessMsg}</span>
                       </div>
@@ -1571,9 +1571,9 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
 
                     {/* Query History Drawer */}
                     {showQueryHistory && queryHistory.length > 0 && (
-                      <div className="p-2.5 mx-3 mt-2 bg-surface-subtle border border-border rounded-lg text-xs shrink-0">
+                      <div className="p-2.5 mx-3 mt-2 bg-surface-subtle border border-border rounded-[6px] text-xs shrink-0">
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-semibold">
+                          <span className="text-[10px] font-mono text-muted-foreground  font-semibold">
                             Recent Query History (Click to re-run)
                           </span>
                           <button
@@ -1702,7 +1702,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                   {dbParseResult?.tables.map(t => (
                     <div
                       key={t.name}
-                      className="bg-card rounded-xl border border-border overflow-hidden"
+                      className="bg-card rounded-[8px] border border-border overflow-hidden"
                     >
                       <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-surface-subtle border-b border-border gap-2">
                         <div className="flex items-center gap-2">
@@ -1749,7 +1749,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                             return (
                               <div
                                 key={i}
-                                className="flex items-center justify-between p-2 rounded-lg bg-surface-subtle border border-border text-xs font-mono"
+                                className="flex items-center justify-between p-2 rounded-[6px] bg-surface-subtle border border-border text-xs font-mono"
                               >
                                 <div className="flex items-center gap-1.5 truncate">
                                   <span className="text-muted-foreground tabular-nums text-[10px]">#{i + 1}</span>
@@ -1764,7 +1764,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                         </div>
 
                         {/* DDL Code Block */}
-                        <div className="bg-[#0D1117] p-3 rounded-lg border border-zinc-800 font-mono text-xs text-emerald-300 overflow-x-auto">
+                        <div className="bg-[#0D1117] p-3 rounded-[6px] border border-zinc-800 font-mono text-xs text-emerald-300 overflow-x-auto">
                           <pre className="whitespace-pre-wrap leading-relaxed">{t.ddl}</pre>
                         </div>
                       </div>
@@ -1778,9 +1778,9 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
             {activeTab === 'metadata' && (
               <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-background">
                 <div className="max-w-3xl mx-auto space-y-4">
-                  <div className="bg-card p-5 rounded-xl border border-border space-y-4">
+                  <div className="bg-card p-5 rounded-[8px] border border-border space-y-4">
                     <div className="flex items-center gap-3 pb-3 border-b border-border">
-                      <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                      <div className="p-2.5 rounded-[8px] bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
                         <HardDrive className="w-6 h-6" />
                       </div>
                       <div>
@@ -1794,28 +1794,28 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="p-3 rounded-lg bg-surface-subtle border border-border text-xs">
+                      <div className="p-3 rounded-[6px] bg-surface-subtle border border-border text-xs">
                         <span className="text-muted-foreground text-[11px] block mb-0.5">Database Format</span>
                         <span className="font-semibold text-foreground">
                           {dbParseResult?.formatDescription || filename}
                         </span>
                       </div>
 
-                      <div className="p-3 rounded-lg bg-surface-subtle border border-border text-xs">
+                      <div className="p-3 rounded-[6px] bg-surface-subtle border border-border text-xs">
                         <span className="text-muted-foreground text-[11px] block mb-0.5">Processing Engine</span>
                         <span className="font-semibold text-foreground">
                           {dbParseResult?.engineType || 'AlaSQL In-Memory Engine'}
                         </span>
                       </div>
 
-                      <div className="p-3 rounded-lg bg-surface-subtle border border-border text-xs">
+                      <div className="p-3 rounded-[6px] bg-surface-subtle border border-border text-xs">
                         <span className="text-muted-foreground text-[11px] block mb-0.5">Total Tables</span>
                         <span className="font-semibold text-foreground font-mono tabular-nums">
                           {dbParseResult?.tables.length || 0}
                         </span>
                       </div>
 
-                      <div className="p-3 rounded-lg bg-surface-subtle border border-border text-xs">
+                      <div className="p-3 rounded-[6px] bg-surface-subtle border border-border text-xs">
                         <span className="text-muted-foreground text-[11px] block mb-0.5">Total Rows</span>
                         <span className="font-semibold text-foreground font-mono tabular-nums">
                           {dbParseResult?.tables.reduce((sum, t) => sum + t.rowCount, 0) || 0}
@@ -1826,9 +1826,9 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                         Object.entries(dbParseResult.metadata).map(([key, val]) => (
                           <div
                             key={key}
-                            className="p-3 rounded-lg bg-surface-subtle border border-border text-xs"
+                            className="p-3 rounded-[6px] bg-surface-subtle border border-border text-xs"
                           >
-                            <span className="text-muted-foreground text-[11px] block mb-0.5 uppercase tracking-wider font-mono">
+                            <span className="text-muted-foreground text-[11px] block mb-0.5  font-mono">
                               {key.replace(/([A-Z])/g, ' $1')}
                             </span>
                             <span className="font-semibold text-foreground font-mono">
@@ -1853,7 +1853,7 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
             {/* TAB 5: Raw SQL Source Script */}
             {activeTab === 'raw' && textContent && (
               <div className="flex-1 overflow-auto p-4 bg-[#0B0D11] font-mono text-xs">
-                <div className="max-w-4xl mx-auto bg-[#0D1117] p-4 rounded-xl border border-zinc-800 text-zinc-200">
+                <div className="max-w-4xl mx-auto bg-[#0D1117] p-4 rounded-[8px] border border-zinc-800 text-zinc-200">
                   <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-800 text-zinc-400 text-xs tabular-nums">
                     <span>SQL Script File ({textContent.split('\n').length} lines)</span>
                     <span className="text-emerald-400 font-semibold">{filename}</span>

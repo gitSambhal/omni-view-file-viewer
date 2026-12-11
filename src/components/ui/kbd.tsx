@@ -8,7 +8,7 @@ export const Kbd = React.forwardRef<HTMLElement, KbdProps>(
     <kbd
       ref={ref}
       className={cn(
-        "inline-flex items-center justify-center rounded-[4px] border border-border bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-muted-foreground tabular-nums select-none",
+        "inline-flex items-center justify-center rounded-[3px] border border-input bg-background px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-muted-foreground tabular-nums select-none",
         className
       )}
       {...props}

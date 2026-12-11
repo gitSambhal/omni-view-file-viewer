@@ -607,7 +607,7 @@ export const HttpRestViewer: React.FC<HttpRestViewerProps> = ({
 
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-3.5 p-3.5 min-h-0 overflow-y-auto">
                 {/* Left Col: Request Config */}
-                <div className="flex flex-col bg-card border border-border rounded-lg p-3.5 space-y-3">
+                <div className="flex flex-col bg-card border border-border rounded-[6px] p-3.5 space-y-3">
                   <div className="flex items-center justify-between border-b border-border pb-2">
                     <span className="font-semibold text-xs text-foreground">Request Configuration</span>
                     <span className="text-[11px] font-mono tabular-nums text-muted-foreground">Line {activeRequest.lineNumber}</span>
@@ -615,7 +615,7 @@ export const HttpRestViewer: React.FC<HttpRestViewerProps> = ({
 
                   {Object.keys(activeRequest.headers).length > 0 && (
                     <div className="space-y-1.5">
-                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Headers</span>
+                      <span className="text-[10px] font-semibold text-muted-foreground ">Headers</span>
                       <div className="bg-surface-subtle rounded-md border border-border divide-y divide-border text-xs font-mono">
                         {Object.entries(activeRequest.headers).map(([k, v]) => (
                           <div key={k} className="flex items-center justify-between p-2 gap-2">
@@ -629,7 +629,7 @@ export const HttpRestViewer: React.FC<HttpRestViewerProps> = ({
 
                   {activeRequest.body ? (
                     <div className="flex-1 flex flex-col space-y-1.5 min-h-[120px]">
-                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Body Payload</span>
+                      <span className="text-[10px] font-semibold text-muted-foreground ">Body Payload</span>
                       <div className="flex-1 bg-surface-subtle rounded-md border border-border p-3 font-mono text-xs text-foreground overflow-auto select-text">
                         <pre>{activeRequest.body}</pre>
                       </div>
@@ -642,7 +642,7 @@ export const HttpRestViewer: React.FC<HttpRestViewerProps> = ({
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">cURL</span>
+                      <span className="text-[10px] font-semibold text-muted-foreground ">cURL</span>
                       <button
                         onClick={handleCopyCurl}
                         className="text-[11px] text-primary hover:underline flex items-center gap-1 cursor-pointer"
@@ -657,7 +657,7 @@ export const HttpRestViewer: React.FC<HttpRestViewerProps> = ({
                 </div>
 
                 {/* Right Col: Response Inspector */}
-                <div className="flex flex-col bg-card border border-border rounded-lg p-3.5 space-y-3">
+                <div className="flex flex-col bg-card border border-border rounded-[6px] p-3.5 space-y-3">
                   <div className="flex items-center justify-between border-b border-border pb-2">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-xs text-foreground">Response</span>

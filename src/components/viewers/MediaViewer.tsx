@@ -562,8 +562,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
       {/* ERROR FALLBACK */}
       {hasError ? (
         <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 bg-background text-foreground overflow-y-auto">
-          <div className="max-w-lg w-full p-6 bg-card border border-border rounded-xl text-center space-y-5">
-            <div className="w-12 h-12 mx-auto rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
+          <div className="max-w-lg w-full p-6 bg-card border border-border rounded-[8px] text-center space-y-5">
+            <div className="w-12 h-12 mx-auto rounded-[6px] bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
               <AlertCircle className="w-6 h-6 text-amber-500" />
             </div>
 
@@ -574,7 +574,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
 
             {/* Detected Codec Chips */}
             {mediaInfo && (
-              <div className="p-3 bg-surface-subtle rounded-lg border border-border flex flex-wrap items-center justify-center gap-2 text-xs font-mono tabular-nums">
+              <div className="p-3 bg-surface-subtle rounded-[6px] border border-border flex flex-wrap items-center justify-center gap-2 text-xs font-mono tabular-nums">
                 <span className="px-2 py-0.5 bg-primary/10 text-primary rounded-sm border border-primary/25">
                   {mediaInfo.formatName}
                 </span>
@@ -661,7 +661,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
             className={useNativeControls ? 'w-full max-w-xl my-3 accent-primary' : 'hidden'}
           />
 
-          <div className="w-full max-w-xl bg-card rounded-xl border border-border p-6 sm:p-8 flex flex-col items-center space-y-5">
+          <div className="w-full max-w-xl bg-card rounded-[8px] border border-border p-6 sm:p-8 flex flex-col items-center space-y-5">
             {/* Header Badge */}
             <div className="w-full flex flex-wrap items-center justify-between text-xs font-mono text-muted-foreground gap-2">
               <div className="flex items-center gap-2 font-semibold text-foreground font-sans">
@@ -705,7 +705,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                 <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border border-zinc-700/60 flex items-center justify-center">
                   <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-zinc-700/40 flex items-center justify-center">
                     {/* Vinyl Center Label */}
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary flex items-center justify-center">
                       <div className="w-3 h-3 rounded-full bg-zinc-950 border border-blue-200"></div>
                     </div>
                   </div>
@@ -714,7 +714,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
             </div>
 
             {/* Waveform Canvas */}
-            <div className="w-full bg-[#090B0F] rounded-lg p-3 border border-border">
+            <div className="w-full bg-[#090B0F] rounded-[6px] p-3 border border-border">
               <canvas ref={canvasRef} width={500} height={70} className="w-full h-16 rounded" />
             </div>
 
@@ -748,7 +748,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setIsLooping(!isLooping)}
-                  className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                  className={`p-2 rounded-[6px] transition-colors cursor-pointer ${
                     isLooping ? 'bg-accent text-primary border border-primary/40' : 'text-muted-foreground hover:text-foreground'
                   }`}
                   title={isLooping ? 'Loop Enabled' : 'Loop Disabled'}
@@ -757,7 +757,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                 </button>
                 <button
                   onClick={() => handleSkip(-10)}
-                  className="p-2.5 bg-surface-subtle hover:bg-muted text-foreground border border-border rounded-lg transition-colors cursor-pointer"
+                  className="p-2.5 bg-surface-subtle hover:bg-muted text-foreground border border-border rounded-[6px] transition-colors cursor-pointer"
                   title="Rewind 10s"
                 >
                   <Rewind className="w-4 h-4" />
@@ -776,7 +776,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleSkip(10)}
-                  className="p-2.5 bg-surface-subtle hover:bg-muted text-foreground border border-border rounded-lg transition-colors cursor-pointer"
+                  className="p-2.5 bg-surface-subtle hover:bg-muted text-foreground border border-border rounded-[6px] transition-colors cursor-pointer"
                   title="Forward 10s"
                 >
                   <FastForward className="w-4 h-4" />
@@ -793,7 +793,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                   </button>
 
                   {showSpeedMenu && (
-                    <div className="absolute bottom-9 right-0 bg-popover border border-border rounded-xl p-1.5 shadow-lg z-50 flex flex-col gap-1 min-w-[95px] text-xs font-mono tabular-nums">
+                    <div className="absolute bottom-9 right-0 bg-popover border border-border rounded-[8px] p-1.5 shadow-[0_10px_28px_rgba(12,14,18,0.18)] z-50 flex flex-col gap-1 min-w-[95px] text-xs font-mono tabular-nums">
                       {[0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map(sp => (
                         <button
                           key={sp}
@@ -1004,7 +1004,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                 {/* Hover Time Tooltip */}
                 {hoverTime !== null && (
                   <div
-                    className="absolute -top-7 px-2 py-0.5 bg-[#12151C] text-white text-[11px] font-mono tabular-nums rounded border border-[#1F2430] shadow-lg pointer-events-none transform -translate-x-1/2"
+                    className="absolute -top-7 px-2 py-0.5 bg-[#12151C] text-white text-[11px] font-mono tabular-nums rounded border border-[#1F2430] shadow-[0_10px_28px_rgba(12,14,18,0.18)] pointer-events-none transform -translate-x-1/2"
                     style={{ left: `${hoverPosition}%` }}
                   >
                     {formatTime(hoverTime)}
@@ -1015,7 +1015,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                 <div className="w-full h-1.5 group-hover/bar:h-2.5 bg-white/20 rounded-full overflow-hidden relative transition-all duration-150">
                   {/* Progress Line */}
                   <div
-                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full relative"
+                    className="h-full bg-primary rounded-full relative"
                     style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
                   >
                     <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow opacity-0 group-hover/bar:opacity-100 transition-opacity"></div>
@@ -1115,7 +1115,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                     </button>
 
                     {showSpeedMenu && (
-                      <div className="absolute bottom-9 right-0 bg-[#12151C] border border-[#1F2430] rounded-xl p-1.5 shadow-lg z-50 flex flex-col gap-1 min-w-[90px]">
+                      <div className="absolute bottom-9 right-0 bg-[#12151C] border border-[#1F2430] rounded-[8px] p-1.5 shadow-[0_10px_28px_rgba(12,14,18,0.18)] z-50 flex flex-col gap-1 min-w-[90px]">
                         {[0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map(sp => (
                           <button
                             key={sp}
@@ -1140,7 +1140,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                   {/* Picture-in-Picture */}
                   <button
                     onClick={togglePictureInPicture}
-                    className="p-2 text-zinc-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+                    className="p-2 text-zinc-300 hover:text-white rounded-[6px] hover:bg-white/10 transition-colors cursor-pointer"
                     title="Picture-in-Picture"
                   >
                     <PictureInPicture2 className="w-4 h-4" />
@@ -1151,7 +1151,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                     <a
                       href={mediaSrc}
                       download={filename}
-                      className="p-2 text-zinc-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+                      className="p-2 text-zinc-300 hover:text-white rounded-[6px] hover:bg-white/10 transition-colors cursor-pointer"
                       title="Download Video File"
                     >
                       <Download className="w-4 h-4" />
@@ -1161,7 +1161,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                   {/* Fullscreen Toggle */}
                   <button
                     onClick={toggleFullscreen}
-                    className="p-2 bg-white/10 hover:bg-white/25 text-white rounded-lg transition-all active:scale-95 cursor-pointer"
+                    className="p-2 bg-white/10 hover:bg-white/25 text-white rounded-[6px] transition-all active:scale-95 cursor-pointer"
                     title={isFullscreenActive ? 'Exit Fullscreen (F / Esc)' : 'Enter Fullscreen (F)'}
                   >
                     {isFullscreenActive ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -1176,11 +1176,11 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
       {/* CODEC & STREAM INSPECTOR MODAL */}
       {isInspectorOpen && (
         <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-black/75 animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl max-h-[90vh] bg-card border border-border rounded-xl flex flex-col overflow-hidden text-foreground">
+          <div className="relative w-full max-w-2xl max-h-[90vh] bg-card border border-border rounded-[8px] flex flex-col overflow-hidden text-foreground">
             {/* Modal Header */}
             <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-surface-subtle">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-2 rounded-lg bg-primary/10 border border-primary/25 shrink-0">
+                <div className="p-2 rounded-[6px] bg-primary/10 border border-primary/25 shrink-0">
                   <Cpu className="w-4 h-4 text-primary" />
                 </div>
                 <div className="min-w-0">
@@ -1208,7 +1208,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
             {/* Modal Body */}
             <div className="p-4 overflow-y-auto space-y-3 text-xs font-mono tabular-nums">
               {/* Playback Compatibility Banner */}
-              <div className={`p-3.5 rounded-lg border flex items-start gap-3 ${
+              <div className={`p-3.5 rounded-[6px] border flex items-start gap-3 ${
                 mediaInfo?.canPlayNatively
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-300'
                   : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
@@ -1236,8 +1236,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
 
               {/* Grid: Container & File Metadata */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 bg-surface-subtle rounded-lg border border-border space-y-2">
-                  <div className="text-muted-foreground font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1.5 font-sans">
+                <div className="p-3.5 bg-surface-subtle rounded-[6px] border border-border space-y-2">
+                  <div className="text-muted-foreground font-semibold text-[11px]  flex items-center gap-1.5 font-sans">
                     <Layers className="w-3.5 h-3.5 text-primary" />
                     <span>Container Spec</span>
                   </div>
@@ -1270,8 +1270,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                 </div>
 
                 {/* Duration & Authoring Tags */}
-                <div className="p-3.5 bg-surface-subtle rounded-lg border border-border space-y-2">
-                  <div className="text-muted-foreground font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1.5 font-sans">
+                <div className="p-3.5 bg-surface-subtle rounded-[6px] border border-border space-y-2">
+                  <div className="text-muted-foreground font-semibold text-[11px]  flex items-center gap-1.5 font-sans">
                     <Info className="w-3.5 h-3.5 text-primary" />
                     <span>Timeline &amp; Metadata</span>
                   </div>
@@ -1310,8 +1310,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
 
               {/* Video Stream Specs */}
               {mediaInfo?.videoCodec && (
-                <div className="p-3.5 bg-surface-subtle rounded-lg border border-border space-y-2">
-                  <div className="text-muted-foreground font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1.5 font-sans">
+                <div className="p-3.5 bg-surface-subtle rounded-[6px] border border-border space-y-2">
+                  <div className="text-muted-foreground font-semibold text-[11px]  flex items-center gap-1.5 font-sans">
                     <VideoIcon className="w-3.5 h-3.5 text-sky-500" />
                     <span>Primary Video Stream</span>
                   </div>
@@ -1344,8 +1344,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
 
               {/* Audio Stream Specs */}
               {mediaInfo?.audioCodec && (
-                <div className="p-3.5 bg-surface-subtle rounded-lg border border-border space-y-2">
-                  <div className="text-muted-foreground font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1.5 font-sans">
+                <div className="p-3.5 bg-surface-subtle rounded-[6px] border border-border space-y-2">
+                  <div className="text-muted-foreground font-semibold text-[11px]  flex items-center gap-1.5 font-sans">
                     <Music className="w-3.5 h-3.5 text-emerald-500" />
                     <span>Primary Audio Stream</span>
                   </div>
@@ -1378,8 +1378,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
 
               {/* Subtitles & Additional Tracks */}
               {mediaInfo?.subtitles && mediaInfo.subtitles.length > 0 && (
-                <div className="p-3.5 bg-surface-subtle rounded-lg border border-border space-y-2">
-                  <div className="text-muted-foreground font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1.5 font-sans">
+                <div className="p-3.5 bg-surface-subtle rounded-[6px] border border-border space-y-2">
+                  <div className="text-muted-foreground font-semibold text-[11px]  flex items-center gap-1.5 font-sans">
                     <Layers className="w-3.5 h-3.5 text-amber-500" />
                     <span>Embedded Subtitle Tracks</span>
                   </div>

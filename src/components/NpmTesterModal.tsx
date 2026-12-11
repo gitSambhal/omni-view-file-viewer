@@ -511,7 +511,7 @@ console.log("Members:", members.slice(0, 20));`);
         {/* Header */}
         <DialogHeader className="p-4 border-b border-border bg-muted/40 text-left">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500 font-bold">
+            <div className="p-2 rounded-[8px] bg-amber-500/10 text-amber-500 font-bold">
               <Package className="w-5 h-5" />
             </div>
             <div>
@@ -567,7 +567,7 @@ console.log("Members:", members.slice(0, 20));`);
 
             {/* Floating Live NPM Suggestions Dropdown */}
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground border border-border rounded-lg shadow-md z-[99999] overflow-hidden max-h-64 overflow-y-auto divide-y divide-border">
+              <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground border border-border rounded-[6px] shadow-md z-[99999] overflow-hidden max-h-64 overflow-y-auto divide-y divide-border">
                 <div className="px-3 py-1.5 bg-muted/50 text-[10px] font-mono uppercase font-bold text-muted-foreground flex items-center justify-between">
                   <span>Live NPM Search Results</span>
                   <span>registry.npmjs.org</span>
@@ -688,7 +688,7 @@ console.log("Members:", members.slice(0, 20));`);
             </div>
 
             {/* Synchronized Theme-Aware Code Editor */}
-            <div className={`flex-1 flex flex-col border rounded-xl overflow-hidden min-h-[260px] ${currentTheme.bg} ${currentTheme.border}`}>
+            <div className={`flex-1 flex flex-col border rounded-[8px] overflow-hidden min-h-[260px] ${currentTheme.bg} ${currentTheme.border}`}>
               <div className="flex-1 flex min-h-0 relative">
                 {/* Synchronized Line Numbers Gutter */}
                 <div
@@ -808,7 +808,7 @@ console.log("Members:", members.slice(0, 20));`);
           </div>
 
           {/* Right Column: Console Log Output */}
-          <div className="md:col-span-5 flex flex-col bg-muted/40 border border-border rounded-xl overflow-hidden min-h-[260px]">
+          <div className="md:col-span-5 flex flex-col bg-muted/40 border border-border rounded-[8px] overflow-hidden min-h-[260px]">
             <div className="flex items-center justify-between px-3 py-2 bg-muted/60 border-b border-border text-xs font-mono">
               <div className="flex items-center gap-1.5 text-foreground">
                 <Terminal className="w-3.5 h-3.5 text-emerald-500" />

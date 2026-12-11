@@ -42,6 +42,7 @@ import { formatFileSize } from '../services/fileDetector';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
 import { Input } from './ui/input';
+import { ExtChip } from './ui/ext-chip';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -97,47 +98,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return tabs.reduce((acc, tab) => acc + (tab.size || 0), 0);
   }, [tabs]);
 
-  const getCategoryIcon = (category: FileCategory, isActive: boolean) => {
-    const cls = `w-3.5 h-3.5 shrink-0 ${isActive ? 'text-primary' : 'text-muted-foreground'}`;
-    switch (category) {
-      case 'pdf':
-      case 'docx':
-        return <FileText className={cls} />;
-      case 'excel':
-        return <Table className={cls} />;
-      case 'pptx':
-        return <Presentation className={cls} />;
-      case 'code':
-      case 'json':
-        return <Code className={cls} />;
-      case 'markdown':
-        return <FileCode className={cls} />;
-      case 'database':
-        return <Database className={cls} />;
-      case 'image':
-        return <ImageIcon className={cls} />;
-      case 'video':
-        return <Video className={cls} />;
-      case 'audio':
-        return <Music className={cls} />;
-      case 'archive':
-        return <Archive className={cls} />;
-      case 'log':
-        return <Terminal className={cls} />;
-      case 'subtitle':
-        return <Captions className={cls} />;
-      case 'geojson':
-        return <MapPin className={cls} />;
-      case 'ebook':
-        return <BookOpen className={cls} />;
-      case 'binary':
-      case 'hex':
-        return <Binary className={cls} />;
-      default:
-        return <FileText className={cls} />;
-    }
-  };
-
   const filteredTabs = useMemo(() => {
     return tabs.filter(tab => {
       if (searchQuery.trim()) {
@@ -174,12 +134,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       id="workspace-sidebar"
       aria-label="Open Files Explorer"
-      className="w-60 lg:w-64 bg-surface-subtle border-r border-border flex flex-col shrink-0 h-full select-none z-10 transition-colors text-foreground"
+      className="w-72 max-w-[85vw] md:w-60 lg:w-64 absolute md:relative inset-y-0 left-0 shadow-[8px_0_24px_rgba(12,14,18,0.25)] md:shadow-none bg-surface-subtle border-r border-border flex flex-col shrink-0 h-full select-none z-40 md:z-10 transition-colors text-foreground"
     >
       {/* Explorer Header */}
       <div className="h-11 px-3.5 border-b border-border flex items-center justify-between gap-2 font-sans shrink-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <h2 className="font-display text-xs font-semibold text-foreground truncate">
+          <h2 className="font-display text-sm font-semibold tracking-[-0.01em] text-foreground truncate">
             Files
           </h2>
           <span className="text-border" aria-hidden="true">·</span>
@@ -276,6 +236,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Filter Search & Category Tabs */}
+      {tabs.length > 6 && (
       <div className="px-3 pt-2.5 pb-0 space-y-2 border-b border-border font-sans shrink-0">
         <div className="relative">
           <Search className="w-3 h-3 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -285,7 +246,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Filter open files"
             aria-label="Filter open files"
-            className="h-7.5 pl-7 pr-6 text-xs bg-card border-border rounded-md"
+            className="h-7.5 pl-7 pr-6 text-xs bg-background border-border rounded-md"
           />
           {searchQuery && (
             <button
@@ -321,9 +282,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </div>
       </div>
+      )}
 
       {/* Open Files List */}
-      <ScrollArea className="flex-1 p-2 font-sans">
+      <ScrollArea className="flex-1 p-2 font-sans [&_[data-radix-scroll-area-viewport]>div]:!block">
         {filteredTabs.length === 0 ? (
           <div className="text-center py-10 px-3 text-muted-foreground text-xs space-y-3">
             <p className="text-xs leading-relaxed">
@@ -368,12 +330,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   title={`${fullPath} (${formatFileSize(tab.size)})`}
                   className={`group flex items-center justify-between h-8.5 px-2.5 rounded-md cursor-pointer transition-all ${
                     isActive
-                      ? 'bg-card text-foreground border border-border shadow-[0_1px_2px_rgba(0,0,0,0.05)] font-medium'
+                      ? 'bg-card text-foreground border border-transparent shadow-[inset_2px_0_0_var(--primary)] font-medium'
                       : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground border border-transparent'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0 pr-1.5">
-                    {getCategoryIcon(tab.category, isActive)}
+                  <div className="flex items-center gap-2 min-w-0 flex-1 pr-1.5">
+                    <ExtChip extension={tab.extension} category={tab.category} />
                     <span className="text-xs truncate">
                       {tab.name}
                     </span>
@@ -407,20 +369,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           aria-label={`Open ${tab.name} in Split Pane`}
                         >
                           <Columns2 className="w-3 h-3" />
-                        </button>
-                      )}
-                      {onDownloadTabFile && (
-                        <button
-                          type="button"
-                          onClick={e => {
-                            e.stopPropagation();
-                            onDownloadTabFile(tab.id);
-                          }}
-                          className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-                          title="Download file"
-                          aria-label={`Download ${tab.name}`}
-                        >
-                          <Download className="w-3 h-3" />
                         </button>
                       )}
                       <button

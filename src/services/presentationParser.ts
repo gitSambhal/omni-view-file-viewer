@@ -18,6 +18,7 @@
  */
 
 import JSZip from 'jszip';
+import { loadEmbeddedFonts } from './embeddedFonts';
 
 export interface SlideBox {
   x: number;
@@ -56,6 +57,8 @@ export interface SlideShapeStyle {
   verticalAlign?: 'top' | 'center' | 'bottom';
   paddingTopPercent?: number;
   paddingLeftPercent?: number;
+  paddingRightPercent?: number;
+  paddingBottomPercent?: number;
   geometry?: string; // 'rect' | 'roundRect' | 'ellipse' | 'line' | 'triangle' | 'diamond' | 'rightArrow' | etc.
 }
 
@@ -81,9 +84,9 @@ export interface SlideParagraph {
   bulletColor?: string;
   level?: number;
   align?: 'left' | 'center' | 'right' | 'justify';
-  lineSpacing?: number;
-  spaceBefore?: number;
-  spaceAfter?: number;
+  lineSpacing?: number; // Multiplier, 1 = single
+  spaceBefore?: number; // In pt
+  spaceAfter?: number; // In pt
 }
 
 export interface SlideTableCell {
@@ -115,6 +118,8 @@ export interface SlideShape {
   table?: SlideTable;
   imageUrl?: string;
   imageAlt?: string;
+  /** Picture crop as fractions (0 to 1) of the source image. */
+  crop?: { l: number; t: number; r: number; b: number };
   isMasterOrLayoutShape?: boolean;
 }
 
@@ -147,6 +152,7 @@ export interface ParsedPresentation {
   aspectRatio: '16:9' | '4:3' | '16:10';
   dimensions: { width: number; height: number; slideWidthPoints: number; slideHeightPoints: number };
   themeFonts?: { major?: string; minor?: string };
+  embeddedFonts?: string[];
   themeColors?: Record<string, string>;
   slides: PresentationSlide[];
   metadata?: {
@@ -244,10 +250,12 @@ async function parsePptxZipArchive(
 
   // Read ppt/presentation.xml for dimensions and exact slide sequence
   const orderedSlidePaths: string[] = [];
+  let embeddedFonts: string[] = [];
 
   try {
     const presXml = await zip.file('ppt/presentation.xml')?.async('text');
     if (presXml) {
+      embeddedFonts = await loadEmbeddedFonts(zip, presXml).catch(() => []);
       const parser = new DOMParser();
       const presDoc = parser.parseFromString(presXml, 'text/xml');
       const sldSz = presDoc.getElementsByTagName('p:sldSz')[0];
@@ -264,20 +272,14 @@ async function parsePptxZipArchive(
             aspectRatio = '4:3';
             width = 1440;
             height = 1080;
-            slideWidthPoints = 720;
-            slideHeightPoints = 540;
           } else if (Math.abs(ratio - 16 / 10) < 0.15) {
             aspectRatio = '16:10';
             width = 1920;
             height = 1200;
-            slideWidthPoints = 960;
-            slideHeightPoints = 600;
           } else {
             aspectRatio = '16:9';
             width = 1920;
             height = 1080;
-            slideWidthPoints = 960;
-            slideHeightPoints = 540;
           }
         }
       }
@@ -839,6 +841,7 @@ async function parsePptxZipArchive(
     aspectRatio,
     dimensions: { width, height, slideWidthPoints, slideHeightPoints },
     themeFonts,
+    embeddedFonts,
     themeColors,
     slides,
     metadata: { appName, author, slideTitles: slides.map(s => s.title) }
@@ -996,8 +999,12 @@ function parseShapeContainer(
         // Extract body padding insets if present
         const lIns = bodyPr?.getAttribute('lIns');
         const tIns = bodyPr?.getAttribute('tIns');
+        const rIns = bodyPr?.getAttribute('rIns');
+        const bIns = bodyPr?.getAttribute('bIns');
         if (lIns) style.paddingLeftPercent = (parseInt(lIns, 10) / slideWidthEMU) * 100;
         if (tIns) style.paddingTopPercent = (parseInt(tIns, 10) / slideHeightEMU) * 100;
+        if (rIns) style.paddingRightPercent = (parseInt(rIns, 10) / slideWidthEMU) * 100;
+        if (bIns) style.paddingBottomPercent = (parseInt(bIns, 10) / slideHeightEMU) * 100;
 
         const pNodes = Array.from(txBody.getElementsByTagName('a:p'));
         for (const pElem of pNodes) {
@@ -1053,6 +1060,16 @@ function parseShapeContainer(
 
       const style = parseShapeStyle(spPr, themeColors);
 
+      const srcRect = child.getElementsByTagName('a:srcRect')[0];
+      let crop: SlideShape['crop'];
+      if (srcRect) {
+        const f = (n: string) => parseInt(srcRect.getAttribute(n) || '0', 10) / 100000;
+        const c = { l: f('l'), t: f('t'), r: f('r'), b: f('b') };
+        if ((c.l || c.t || c.r || c.b) && c.l + c.r < 1 && c.t + c.b < 1) crop = c;
+      }
+      const alphaMod = blip?.getElementsByTagName('a:alphaModFix')[0]?.getAttribute('amt');
+      if (alphaMod) style.opacity = parseInt(alphaMod, 10) / 100000;
+
       if (imgUrl) {
         if (!isMasterOrLayout) outImages.push({ url: imgUrl, box });
         outShapes.push({
@@ -1062,6 +1079,7 @@ function parseShapeContainer(
           style,
           paragraphs: [],
           imageUrl: imgUrl,
+          crop,
           isMasterOrLayoutShape: isMasterOrLayout
         });
       }
@@ -1164,6 +1182,13 @@ function parseParagraph(
   else if (algn === 'just') align = 'justify';
   else if (algn === 'l') align = 'left';
 
+  const lnPct = pPr?.getElementsByTagName('a:lnSpc')[0]?.getElementsByTagName('a:spcPct')[0]?.getAttribute('val');
+  const lineSpacing = lnPct ? parseInt(lnPct, 10) / 100000 : undefined;
+  const spcBefPts = pPr?.getElementsByTagName('a:spcBef')[0]?.getElementsByTagName('a:spcPts')[0]?.getAttribute('val');
+  const spcAftPts = pPr?.getElementsByTagName('a:spcAft')[0]?.getElementsByTagName('a:spcPts')[0]?.getAttribute('val');
+  const spaceBefore = spcBefPts ? parseInt(spcBefPts, 10) / 100 : undefined;
+  const spaceAfter = spcAftPts ? parseInt(spcAftPts, 10) / 100 : undefined;
+
   const buChar = pPr?.getElementsByTagName('a:buChar')[0]?.getAttribute('char');
   const lvlAttr = pPr?.getAttribute('lvl');
   const level = lvlAttr ? parseInt(lvlAttr, 10) : 0;
@@ -1247,7 +1272,10 @@ function parseParagraph(
     bulletChar: buChar || '•',
     bulletColor,
     level,
-    align
+    align,
+    lineSpacing,
+    spaceBefore,
+    spaceAfter
   };
 }
 

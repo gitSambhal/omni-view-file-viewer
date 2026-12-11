@@ -79,7 +79,7 @@ export const LiveSyncModal: React.FC<LiveSyncModalProps> = ({
         {/* Body */}
         <ScrollArea className="max-h-[65vh] p-5 space-y-5 text-xs">
           {/* Single-elevation 4-column summary strip (zero card-in-card nesting) */}
-          <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border border border-border rounded-lg bg-surface-subtle/50">
+          <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border border border-border rounded-[6px] bg-surface-subtle/50">
             <div className="p-3.5">
               <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1">
                 <span>Monitored</span>
@@ -138,11 +138,11 @@ export const LiveSyncModal: React.FC<LiveSyncModalProps> = ({
             </h3>
 
             {tabs.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground text-xs border border-border rounded-lg">
+              <div className="text-center py-8 text-muted-foreground text-xs border border-border rounded-[6px]">
                 No active tabs open in workspace.
               </div>
             ) : (
-              <div className="overflow-hidden border border-border rounded-lg">
+              <div className="overflow-hidden border border-border rounded-[6px]">
                 <Table>
                   <TableHeader>
                     <TableRow>

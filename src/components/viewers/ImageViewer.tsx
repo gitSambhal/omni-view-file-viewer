@@ -279,14 +279,6 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
 
-          <a
-            href={imgSrc}
-            download={filename}
-            className="flex items-center gap-1.5 px-2.5 h-7 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md text-xs font-medium transition-colors cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Download</span>
-          </a>
         </div>
       </div>
 
@@ -296,7 +288,7 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
         {hasMultipleMedia && onNavigateMedia && (
           <button
             onClick={() => onNavigateMedia('prev')}
-            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-lg bg-[#12151C]/90 hover:bg-primary text-zinc-200 hover:text-primary-foreground border border-white/15 transition-colors flex items-center justify-center cursor-pointer"
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-[6px] bg-[#12151C]/90 hover:bg-primary text-zinc-200 hover:text-primary-foreground border border-white/15 transition-colors flex items-center justify-center cursor-pointer"
             title="Previous Media File (← Arrow Left)"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -356,7 +348,7 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({
         {hasMultipleMedia && onNavigateMedia && (
           <button
             onClick={() => onNavigateMedia('next')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-lg bg-[#12151C]/90 hover:bg-primary text-zinc-200 hover:text-primary-foreground border border-white/15 transition-colors flex items-center justify-center cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-[6px] bg-[#12151C]/90 hover:bg-primary text-zinc-200 hover:text-primary-foreground border border-white/15 transition-colors flex items-center justify-center cursor-pointer"
             title="Next Media File (→ Arrow Right)"
           >
             <ChevronRight className="w-5 h-5" />

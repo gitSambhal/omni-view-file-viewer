@@ -106,12 +106,12 @@ export const GeoJsonViewer: React.FC<GeoJsonViewerProps> = ({ textContent = '', 
             </div>
 
             {filteredFeatures.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground border border-border rounded-lg bg-card">
+              <div className="p-8 text-center text-muted-foreground border border-border rounded-[6px] bg-card">
                 No GeoJSON features found or invalid format.
               </div>
             ) : (
               filteredFeatures.map((feat: any, idx: number) => (
-                <div key={idx} className="bg-card p-4 rounded-lg border border-border space-y-2.5">
+                <div key={idx} className="bg-card p-4 rounded-[6px] border border-border space-y-2.5">
                   <div className="flex items-center justify-between text-xs font-mono">
                     <span className="text-primary font-semibold tabular-nums">Feature #{idx + 1}</span>
                     <span className="bg-surface-subtle text-foreground border border-border px-1.5 py-0.5 rounded-sm text-[10px] font-medium">
@@ -121,7 +121,7 @@ export const GeoJsonViewer: React.FC<GeoJsonViewerProps> = ({ textContent = '', 
 
                   {feat.properties && Object.keys(feat.properties).length > 0 && (
                     <div className="bg-surface-subtle p-2.5 rounded-md border border-border">
-                      <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider block mb-1.5">
+                      <span className="text-[10px] font-mono text-muted-foreground  block mb-1.5">
                         Properties
                       </span>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-mono">
@@ -147,8 +147,8 @@ export const GeoJsonViewer: React.FC<GeoJsonViewerProps> = ({ textContent = '', 
         )}
 
         {activeTab === 'map' && (
-          <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-card rounded-lg border border-border space-y-2.5 max-w-3xl mx-auto">
-            <div className="w-10 h-10 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center">
+          <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-card rounded-[6px] border border-border space-y-2.5 max-w-3xl mx-auto">
+            <div className="w-10 h-10 rounded-[6px] bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center">
               <Globe className="w-5 h-5" />
             </div>
             <h3 className="text-sm font-semibold text-foreground">Spatial Vector Summary</h3>
@@ -159,7 +159,7 @@ export const GeoJsonViewer: React.FC<GeoJsonViewerProps> = ({ textContent = '', 
         )}
 
         {activeTab === 'raw' && (
-          <pre className="p-4 bg-card rounded-lg border border-border text-xs font-mono text-foreground overflow-auto whitespace-pre-wrap max-w-5xl mx-auto">
+          <pre className="p-4 bg-card rounded-[6px] border border-border text-xs font-mono text-foreground overflow-auto whitespace-pre-wrap max-w-5xl mx-auto">
             {textContent}
           </pre>
         )}

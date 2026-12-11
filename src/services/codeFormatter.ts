@@ -3,14 +3,6 @@
  * Developer: Suhail Akhtar (https://suhail.top)
  */
 
-import * as prettier from 'prettier/standalone';
-import * as parserBabel from 'prettier/plugins/babel';
-import * as parserEstree from 'prettier/plugins/estree';
-import * as parserHtml from 'prettier/plugins/html';
-import * as parserPostcss from 'prettier/plugins/postcss';
-import * as parserMarkdown from 'prettier/plugins/markdown';
-import * as parserYaml from 'prettier/plugins/yaml';
-
 export interface FormatOptions {
   tabWidth?: number;
   useTabs?: boolean;
@@ -122,7 +114,6 @@ export async function formatCode(
   // 3. Prettier Standalone for JS, TS, HTML, CSS, Markdown, YAML, etc.
   try {
     let parserName: string | null = null;
-    const plugins = [parserBabel, parserEstree, parserHtml, parserPostcss, parserMarkdown, parserYaml];
 
     if (['javascript', 'js', 'jsx', 'mjs', 'cjs'].includes(lang)) {
       parserName = 'babel';
@@ -139,6 +130,17 @@ export async function formatCode(
     }
 
     if (parserName) {
+      // Load Prettier on first use. It adds about 1 MB to the code viewer chunk otherwise.
+      const [prettier, parserBabel, parserEstree, parserHtml, parserPostcss, parserMarkdown, parserYaml] = await Promise.all([
+        import('prettier/standalone'),
+        import('prettier/plugins/babel'),
+        import('prettier/plugins/estree'),
+        import('prettier/plugins/html'),
+        import('prettier/plugins/postcss'),
+        import('prettier/plugins/markdown'),
+        import('prettier/plugins/yaml')
+      ]);
+      const plugins = [parserBabel, parserEstree, parserHtml, parserPostcss, parserMarkdown, parserYaml];
       const formatted = await prettier.format(code, {
         parser: parserName,
         plugins,

@@ -40,6 +40,8 @@ import {
 } from './ui/dropdown-menu';
 
 export interface HeaderProps {
+  /** Show the home screen without reloading the page. */
+  onGoHome?: () => void;
   theme: Theme;
   onToggleTheme: () => void;
   onOpenFilePicker: () => void;
@@ -71,6 +73,7 @@ export interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  onGoHome,
   theme,
   onToggleTheme,
   onOpenFilePicker,
@@ -92,105 +95,95 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { accent, setAccent, accentOptions, activeOption } = useAccentColor();
 
+  const railBtn =
+    'w-9 h-9 rounded-[6px] flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer shrink-0';
+
   return (
-    <header className="h-11 px-3 md:px-4 bg-card border-b border-border text-foreground flex items-center justify-between sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 select-none transition-colors z-40 shrink-0 font-sans">
-      {/* Left Zone: Sidebar Toggle + Wordmark + Optional Live Sync */}
-      <div className="flex items-center gap-2.5 min-w-0 w-full overflow-hidden">
-        {onToggleSidebar && (
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
-              isSidebarOpen
-                ? 'bg-surface-subtle text-foreground border border-border'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-            }`}
-            title="Toggle Sidebar (⌘B)"
-            aria-label="Toggle Sidebar"
-            aria-pressed={isSidebarOpen}
-          >
-            <PanelLeft className="w-4 h-4" />
-          </button>
-        )}
+    <header className="w-full h-12 px-3 md:w-14 md:h-auto md:px-0 md:py-3 shrink-0 bg-surface-subtle text-foreground border-b md:border-b-0 md:border-r border-border flex flex-row md:flex-col items-center gap-1.5 select-none z-40 font-sans">
+      <a
+        href="/"
+        onClick={e => {
+          if (onGoHome && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)) {
+            e.preventDefault();
+            onGoHome();
+          }
+        }}
+        className="w-9 h-9 rounded-[6px] bg-primary text-primary-foreground flex items-center justify-center mr-1 md:mr-0 md:mb-2 shrink-0 transition-transform hover:scale-105"
+        title="OmniView File Studio"
+        aria-label="OmniView File Studio"
+      >
+        <Layers className="w-[18px] h-[18px]" />
+      </a>
 
-        <a
-          href="/"
-          className="flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap group"
-          title="OmniView File Studio"
-        >
-          <span className="w-6 h-6 rounded-md border border-border bg-surface-subtle text-primary flex items-center justify-center shrink-0">
-            <Layers className="w-3.5 h-3.5" />
-          </span>
-          <span className="font-display font-semibold text-[15px] tracking-[-0.025em] text-foreground">
-            OmniView
-          </span>
-        </a>
+      <button
+        type="button"
+        onClick={onOpenFilePicker}
+        className="w-9 h-9 rounded-[6px] flex items-center justify-center bg-muted text-foreground hover:bg-accent transition-colors cursor-pointer shrink-0"
+        title="Open files (⌘O)"
+        aria-label="Open Local Files"
+      >
+        <FolderOpen className="w-4 h-4" />
+      </button>
 
-        {liveSyncCount > 0 && onOpenLiveSyncDashboard && (
-          <button
-            type="button"
-            onClick={onOpenLiveSyncDashboard}
-            className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400 px-2 py-1 rounded-md hover:bg-muted transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            title={`${liveSyncCount} file(s) watching disk changes`}
-          >
-            <RefreshCw className={`w-3 h-3 shrink-0 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>Sync · {liveSyncCount}</span>
-          </button>
-        )}
-      </div>
-
-      {/* Center Zone: Strictly Stationary Search & Command Switcher */}
-      <div className="hidden sm:flex items-center justify-center justify-self-center">
-        {onOpenCommandPalette && (
-          <button
-            type="button"
-            onClick={onOpenCommandPalette}
-            className="flex items-center gap-2.5 px-3.5 h-8 rounded-lg bg-surface-subtle hover:bg-muted/80 text-muted-foreground hover:text-foreground text-xs transition-colors cursor-pointer border border-border w-[240px] md:w-[300px] lg:w-[340px] whitespace-nowrap"
-            title="Quick Switcher & Command Palette (⌘K)"
-          >
-            <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <span className="truncate">Search files or commands</span>
-            <Kbd className="ml-auto shrink-0">⌘K</Kbd>
-          </button>
-        )}
-      </div>
-
-      {/* Right Zone: Mobile Search + Theme + Studio Menu + Primary CTA */}
-      <div className="flex items-center gap-1.5 shrink-0 justify-self-end">
-        {onOpenCommandPalette && (
-          <button
-            type="button"
-            onClick={onOpenCommandPalette}
-            className="sm:hidden w-8 h-8 rounded-md flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            title="Search files or commands (⌘K)"
-            aria-label="Search files or commands"
-          >
-            <Search className="w-4 h-4" />
-          </button>
-        )}
-
+      {onOpenCommandPalette && (
         <button
           type="button"
-          onClick={onToggleTheme}
-          className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          aria-label="Toggle Theme"
+          onClick={onOpenCommandPalette}
+          className={railBtn}
+          title="Search files and commands (⌘K)"
+          aria-label="Quick Switcher & Command Palette"
         >
-          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          <Search className="w-4 h-4" />
         </button>
+      )}
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              title="Studio Menu"
-              aria-label="Studio Menu"
-            >
-              <MoreHorizontal className="w-4 h-4" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 font-sans text-xs">
+      {onToggleSidebar && (
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          className={`${railBtn} ${isSidebarOpen ? 'bg-accent !text-foreground' : ''}`}
+          title="Toggle files panel (⌘B)"
+          aria-label="Toggle Sidebar"
+          aria-pressed={isSidebarOpen}
+        >
+          <PanelLeft className="w-4 h-4" />
+        </button>
+      )}
+
+      <div className="flex-1" />
+
+      {liveSyncCount > 0 && onOpenLiveSyncDashboard && (
+        <button
+          type="button"
+          onClick={onOpenLiveSyncDashboard}
+          className={`${railBtn} !text-emerald-400 relative`}
+          title={`${liveSyncCount} file(s) watching disk changes`}
+          aria-label={`Live sync: ${liveSyncCount} files`}
+        >
+          <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+          <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-emerald-400 text-[#0C0E12] text-[9px] font-mono font-semibold flex items-center justify-center">
+            {liveSyncCount}
+          </span>
+        </button>
+      )}
+
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        className={railBtn}
+        title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        aria-label="Toggle Theme"
+      >
+        {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      </button>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className={railBtn} title="Studio menu" aria-label="Studio Menu">
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="end" sideOffset={10} collisionPadding={8} className="w-56 font-sans text-xs">
             {onOpenFolderPicker && (
               <DropdownMenuItem onClick={onOpenFolderPicker}>
                 <FolderTree className="w-3.5 h-3.5 text-muted-foreground mr-2" />
@@ -307,18 +300,7 @@ export const Header: React.FC<HeaderProps> = ({
               </a>
             </DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
-
-        <Button
-          onClick={onOpenFilePicker}
-          size="sm"
-          className="h-8 px-3.5 text-xs font-medium gap-1.5 whitespace-nowrap shrink-0"
-          title="Open Local Files (⌘O)"
-        >
-          <FolderOpen className="w-3.5 h-3.5" />
-          <span>Open</span>
-        </Button>
-      </div>
+      </DropdownMenu>
     </header>
   );
 };

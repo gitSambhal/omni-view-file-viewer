@@ -121,7 +121,7 @@ export const SupportedFormatsModal: React.FC<SupportedFormatsModalProps> = ({
               return (
                 <div
                   key={idx}
-                  className="bg-surface-subtle/50 border border-border rounded-lg p-3.5 space-y-2.5 transition-colors group hover:border-foreground/25 flex flex-col justify-between"
+                  className="bg-surface-subtle/50 border border-border rounded-[6px] p-3.5 space-y-2.5 transition-colors group hover:border-foreground/25 flex flex-col justify-between"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">

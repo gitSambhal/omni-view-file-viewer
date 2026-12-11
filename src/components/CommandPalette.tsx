@@ -36,6 +36,7 @@ import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
 import { Kbd } from './ui/kbd';
 import { formatFileSize } from '../services/fileDetector';
+import { ExtChip } from './ui/ext-chip';
 
 export interface CommandPaletteProps {
   isOpen: boolean;
@@ -127,7 +128,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: tab.name,
         description: `${tab.relativePath ? `${tab.relativePath} · ` : ''}${formatFileSize(tab.size)} · ${tab.category.toUpperCase()}`,
         category: 'Open Files',
-        icon: <FileCode className="w-3.5 h-3.5 text-primary" />,
+        icon: <ExtChip extension={tab.extension} category={tab.category} />,
         shortcut: tab.id === activeTabId ? 'Active' : undefined,
         action: () => {
           onSelectTab(tab.id);
@@ -158,7 +159,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: isMetadataOpen ? 'Hide File Info / Metadata Inspector' : 'Inspect File Info & Metadata',
         description: 'View MIME type, exact bytes, encoding, modified date & dimensions',
         category: 'Workbench',
-        icon: <Info className="w-3.5 h-3.5 text-cyan-500" />,
+        icon: <Info className="w-3.5 h-3.5 text-muted-foreground" />,
         shortcut: '⌘I',
         action: () => {
           onToggleMetadata();
@@ -172,7 +173,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       title: `Switch to ${theme === 'dark' ? 'High-Contrast Light' : 'Neutral Dark'} Theme`,
       description: 'Toggle color workspace appearance',
       category: 'Workbench',
-      icon: theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-blue-500" />,
+      icon: theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-muted-foreground" /> : <Moon className="w-3.5 h-3.5 text-muted-foreground" />,
       action: () => {
         onToggleTheme();
         onClose();
@@ -185,7 +186,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'Clear All Open Files',
         description: `Close all ${tabs.length} open tabs in the workspace`,
         category: 'Workbench',
-        icon: <Trash2 className="w-3.5 h-3.5 text-rose-500" />,
+        icon: <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onCloseAllTabs();
           onClose();
@@ -229,7 +230,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'Paste from Clipboard...',
         description: 'Create a file tab from pasted text or code',
         category: 'Tools',
-        icon: <ClipboardPaste className="w-3.5 h-3.5 text-emerald-500" />,
+        icon: <ClipboardPaste className="w-3.5 h-3.5 text-muted-foreground" />,
         shortcut: '⌘V',
         action: () => {
           if (onOpenPasteModal) onOpenPasteModal();
@@ -241,7 +242,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'Fetch File from URL...',
         description: 'Load a remote document, dataset, or source file',
         category: 'Tools',
-        icon: <Link2 className="w-3.5 h-3.5 text-teal-500" />,
+        icon: <Link2 className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onOpenUrlModal();
           onClose();
@@ -263,7 +264,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'Toggle Hex Byte Inspector',
         description: 'Inspect raw binary offsets and ASCII decode for active file',
         category: 'Tools',
-        icon: <Code2 className="w-3.5 h-3.5 text-cyan-500" />,
+        icon: <Code2 className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onOpenHexForCurrentTab();
           onClose();
@@ -274,7 +275,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'NPM Package Tester & Playground',
         description: 'Run client-side esm.sh packages directly in browser',
         category: 'Tools',
-        icon: <Package className="w-3.5 h-3.5 text-rose-500" />,
+        icon: <Package className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onOpenNpmTester();
           onClose();
@@ -285,7 +286,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'Code Runners & Wasm Guide',
         description: 'Python 3.12, TypeScript, SQLite, Bash & HTML sandbox details',
         category: 'Tools',
-        icon: <Zap className="w-3.5 h-3.5 text-emerald-500" />,
+        icon: <Zap className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onOpenRunnersGuide();
           onClose();
@@ -296,7 +297,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'Live Sync File Watcher',
         description: 'Manage disk-linked auto-reloading workspace tabs',
         category: 'Tools',
-        icon: <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />,
+        icon: <RefreshCw className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onOpenLiveSyncDashboard();
           onClose();
@@ -318,7 +319,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'Load Sample Files',
         description: 'Load interactive demo PDF, Excel, SQLite, Python & Media files',
         category: 'Tools',
-        icon: <BookOpen className="w-3.5 h-3.5 text-amber-500" />,
+        icon: <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onLoadSampleFiles();
           onClose();
@@ -333,7 +334,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'New TypeScript Scratchpad',
         description: 'In-memory TS sandbox with CDN imports',
         category: 'Scratchpads',
-        icon: <Code2 className="w-3.5 h-3.5 text-blue-500" />,
+        icon: <Code2 className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onNewScratchpad('ts');
           onClose();
@@ -344,7 +345,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'New Python 3.12 Scratchpad',
         description: 'In-browser Pyodide WebAssembly sandbox',
         category: 'Scratchpads',
-        icon: <Terminal className="w-3.5 h-3.5 text-amber-500" />,
+        icon: <Terminal className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onNewScratchpad('python');
           onClose();
@@ -355,7 +356,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'New SQLite Query Console',
         description: 'In-memory relational SQL workbench',
         category: 'Scratchpads',
-        icon: <Database className="w-3.5 h-3.5 text-emerald-500" />,
+        icon: <Database className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onNewScratchpad('sql');
           onClose();
@@ -366,7 +367,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'New Markdown Document',
         description: 'Live GFM Markdown notes',
         category: 'Scratchpads',
-        icon: <FileText className="w-3.5 h-3.5 text-sky-500" />,
+        icon: <FileText className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onNewScratchpad('markdown');
           onClose();
@@ -377,7 +378,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'New HTML5 Sandbox',
         description: 'Interactive HTML/CSS/JS live canvas',
         category: 'Scratchpads',
-        icon: <Layers className="w-3.5 h-3.5 text-orange-500" />,
+        icon: <Layers className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onNewScratchpad('html');
           onClose();
@@ -388,7 +389,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'New JSON Data Buffer',
         description: 'Structured JSON tree & formatter',
         category: 'Scratchpads',
-        icon: <FileCode className="w-3.5 h-3.5 text-cyan-500" />,
+        icon: <FileCode className="w-3.5 h-3.5 text-muted-foreground" />,
         action: () => {
           onNewScratchpad('json');
           onClose();
@@ -470,7 +471,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={open => !open && onClose()}>
-      <DialogContent className="p-0 gap-0 max-w-xl overflow-hidden border border-border bg-popover rounded-lg">
+      <DialogContent className="p-0 gap-0 max-w-xl overflow-hidden border border-border bg-popover rounded-[6px]">
         <DialogTitle className="sr-only">Command Palette</DialogTitle>
 
         {/* Search Input */}
@@ -526,7 +527,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <div className="w-6 h-6 rounded-md border border-border bg-surface-subtle flex items-center justify-center shrink-0">
+                      <div className="min-w-[2.6rem] h-6 flex items-center justify-center shrink-0">
                         {item.icon}
                       </div>
                       <div className="min-w-0 flex-1">

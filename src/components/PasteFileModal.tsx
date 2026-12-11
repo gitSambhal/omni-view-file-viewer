@@ -484,7 +484,7 @@ export const PasteFileModal: React.FC<PasteFileModalProps> = ({
         <DialogHeader className="p-4 border-b border-border bg-muted/40 text-left">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+              <div className="p-2.5 rounded-[8px] bg-primary/10 text-primary">
                 <ClipboardPaste className="w-5 h-5" />
               </div>
               <div>
@@ -583,12 +583,12 @@ export const PasteFileModal: React.FC<PasteFileModalProps> = ({
 
           {/* Pasted Image Preview Banner */}
           {pastedImageBlob && (
-            <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-between gap-3">
+            <div className="p-3 rounded-[8px] bg-primary/10 border border-primary/20 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <img
                   src={pastedImageBlob.url}
                   alt="Pasted clipboard thumbnail"
-                  className="w-12 h-12 rounded-lg object-cover border border-primary/30 bg-background"
+                  className="w-12 h-12 rounded-[6px] object-cover border border-primary/30 bg-background"
                 />
                 <div>
                   <h4 className="text-xs font-bold text-primary">
@@ -617,7 +617,7 @@ export const PasteFileModal: React.FC<PasteFileModalProps> = ({
 
           {/* Base64 Image Notification */}
           {detectedFormat?.isBase64 && !pastedImageBlob && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-3">
+            <div className="p-3 rounded-[8px] bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 text-xs">
                 <ImageIcon className="w-4 h-4 text-amber-500 shrink-0" />
                 <span>Base64 Image URL detected. Decode directly to an image viewer tab?</span>

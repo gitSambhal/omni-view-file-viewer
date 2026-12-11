@@ -38,6 +38,7 @@
     "lucide-react": "^0.546.0",
     "mammoth": "^1.12.2",
     "motion": "^12.23.24",
+    "mtx-decompressor": "^1.9.0",
     "pdfjs-dist": "4.10.38",
     "prettier": "^3.9.6",
     "qrcode": "^1.5.4",

@@ -62,7 +62,7 @@ export const FormatSeoModal: React.FC<FormatSeoModalProps> = ({
         {/* Header */}
         <DialogHeader className="p-4 pr-12 border-b border-border bg-muted/40 text-left shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 bg-primary/10 text-primary rounded-xl shrink-0">
+            <div className="p-2 bg-primary/10 text-primary rounded-[8px] shrink-0">
               <Globe className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -109,7 +109,7 @@ export const FormatSeoModal: React.FC<FormatSeoModalProps> = ({
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-border bg-card shadow-2xs space-y-1">
+              <div className="p-3.5 rounded-[8px] border border-border bg-card shadow-2xs space-y-1">
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-mono truncate">
                   <span>https://file.suhail.top</span>
                   <span className="text-muted-foreground">›</span>
@@ -126,8 +126,8 @@ export const FormatSeoModal: React.FC<FormatSeoModalProps> = ({
 
             {/* 2. Technical File Specs & IANA MIME */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl border border-border/80 bg-secondary/30 space-y-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+              <div className="p-3 rounded-[8px] border border-border/80 bg-secondary/30 space-y-1">
+                <span className="text-[10px] font-mono  text-muted-foreground">
                   Official MIME Type
                 </span>
                 <p className="font-mono font-medium text-foreground text-[11px] truncate">
@@ -135,8 +135,8 @@ export const FormatSeoModal: React.FC<FormatSeoModalProps> = ({
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl border border-border/80 bg-secondary/30 space-y-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+              <div className="p-3 rounded-[8px] border border-border/80 bg-secondary/30 space-y-1">
+                <span className="text-[10px] font-mono  text-muted-foreground">
                   File Magic Bytes / Signature
                 </span>
                 <p className="font-mono font-medium text-foreground text-[11px] truncate">
@@ -190,7 +190,7 @@ export const FormatSeoModal: React.FC<FormatSeoModalProps> = ({
                 </Button>
               </div>
 
-              <div className="p-3 rounded-xl bg-muted/60 border border-border overflow-x-auto max-h-48 text-[11px] font-mono text-muted-foreground leading-relaxed">
+              <div className="p-3 rounded-[8px] bg-muted/60 border border-border overflow-x-auto max-h-48 text-[11px] font-mono text-muted-foreground leading-relaxed">
                 <pre>{jsonLdString}</pre>
               </div>
             </div>
@@ -204,7 +204,7 @@ export const FormatSeoModal: React.FC<FormatSeoModalProps> = ({
                 </span>
                 <div className="space-y-2">
                   {formatRecord.faqs.map((faq, fIdx) => (
-                    <div key={fIdx} className="p-3 rounded-xl border border-border bg-card/60 space-y-1">
+                    <div key={fIdx} className="p-3 rounded-[8px] border border-border bg-card/60 space-y-1">
                       <p className="text-xs font-semibold text-foreground">{faq.question}</p>
                       <p className="text-[11px] text-muted-foreground leading-relaxed">{faq.answer}</p>
                     </div>

@@ -19,10 +19,10 @@ export interface AccentOption {
 export const ACCENT_OPTIONS: AccentOption[] = [
   {
     id: 'cobalt',
-    label: 'Cobalt Ink',
-    lightHex: '#1D4ED8',
-    darkHex: '#5B8DEF',
-    previewClass: 'bg-[#1D4ED8]'
+    label: 'Ultramarine',
+    lightHex: '#3B3BF2',
+    darkHex: '#8E8EFF',
+    previewClass: 'bg-[#3B3BF2]'
   },
   {
     id: 'emerald',
@@ -55,9 +55,9 @@ export const ACCENT_OPTIONS: AccentOption[] = [
   {
     id: 'slate',
     label: 'Monochrome Ink',
-    lightHex: '#191714',
-    darkHex: '#F3EFEA',
-    previewClass: 'bg-[#3B332E]'
+    lightHex: '#12141A',
+    darkHex: '#ECEEF2',
+    previewClass: 'bg-[#333A47]'
   }
 ];
 

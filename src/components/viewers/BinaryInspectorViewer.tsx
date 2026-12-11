@@ -426,28 +426,28 @@ export const BinaryInspectorViewer: React.FC<BinaryInspectorViewerProps> = ({
         {activeTab === 'overview' && (
           <div className="p-5 sm:p-6 space-y-5 max-w-5xl mx-auto">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-lg bg-card border border-border space-y-1">
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Container</span>
+              <div className="p-3.5 rounded-[6px] bg-card border border-border space-y-1">
+                <span className="text-[10px] font-semibold text-muted-foreground ">Container</span>
                 <p className="font-semibold text-xs text-foreground">{analysis.fileType}</p>
                 <p className="text-[11px] text-muted-foreground font-mono truncate">{filename}</p>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-card border border-border space-y-1">
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Architecture</span>
+              <div className="p-3.5 rounded-[6px] bg-card border border-border space-y-1">
+                <span className="text-[10px] font-semibold text-muted-foreground ">Architecture</span>
                 <p className="font-semibold text-xs text-primary">{analysis.architecture}</p>
                 <p className="text-[11px] text-muted-foreground font-mono tabular-nums">Magic: {analysis.magicHex}</p>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-card border border-border space-y-1">
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Subsystem</span>
+              <div className="p-3.5 rounded-[6px] bg-card border border-border space-y-1">
+                <span className="text-[10px] font-semibold text-muted-foreground ">Subsystem</span>
                 <p className="font-semibold text-xs text-foreground">{analysis.subsystem || 'Standard Native'}</p>
                 <p className="text-[11px] text-muted-foreground font-mono tabular-nums">
                   {analysis.sections.length > 0 ? `${analysis.sections.length} Sections` : 'Flat Binary'}
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-card border border-border space-y-1">
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Entry Point</span>
+              <div className="p-3.5 rounded-[6px] bg-card border border-border space-y-1">
+                <span className="text-[10px] font-semibold text-muted-foreground ">Entry Point</span>
                 <p className="font-semibold text-xs text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
                   {analysis.entryPoint !== undefined ? `0x${analysis.entryPoint.toString(16).toUpperCase()}` : 'N/A'}
                 </p>
@@ -455,7 +455,7 @@ export const BinaryInspectorViewer: React.FC<BinaryInspectorViewerProps> = ({
               </div>
             </div>
 
-            <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+            <div className="bg-card border border-border rounded-[6px] p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-border pb-2.5">
                 <h3 className="font-semibold text-xs text-foreground flex items-center gap-2">
                   <Shield className="w-3.5 h-3.5 text-primary" />
@@ -509,7 +509,7 @@ export const BinaryInspectorViewer: React.FC<BinaryInspectorViewerProps> = ({
               </div>
             </div>
 
-            <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+            <div className="bg-card border border-border rounded-[6px] p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-xs text-foreground">Extracted Symbols Preview</span>
                 <button
@@ -547,7 +547,7 @@ export const BinaryInspectorViewer: React.FC<BinaryInspectorViewerProps> = ({
               <span className="text-xs font-mono tabular-nums text-muted-foreground">{analysis.sections.length} Sections</span>
             </div>
 
-            <div className="bg-card border border-border rounded-lg overflow-x-auto">
+            <div className="bg-card border border-border rounded-[6px] overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
                 <thead className="bg-surface-subtle border-b border-border text-muted-foreground">
                   <tr>
@@ -604,7 +604,7 @@ export const BinaryInspectorViewer: React.FC<BinaryInspectorViewerProps> = ({
 
         {activeTab === 'strings' && (
           <div className="p-4 sm:p-6 space-y-3 max-w-5xl mx-auto flex flex-col h-full">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-2.5 rounded-lg border border-border">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-2.5 rounded-[6px] border border-border">
               <div className="flex-1 min-w-[220px] relative">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-muted-foreground" />
                 <input
@@ -636,7 +636,7 @@ export const BinaryInspectorViewer: React.FC<BinaryInspectorViewerProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 bg-card border border-border rounded-lg overflow-hidden flex flex-col min-h-[280px]">
+            <div className="flex-1 bg-card border border-border rounded-[6px] overflow-hidden flex flex-col min-h-[280px]">
               <div className="px-3 py-1.5 bg-surface-subtle border-b border-border text-[11px] font-mono tabular-nums text-muted-foreground flex items-center justify-between shrink-0">
                 <span>{filteredStrings.length.toLocaleString()} strings</span>
                 <span>Min length: {minStrLength}</span>

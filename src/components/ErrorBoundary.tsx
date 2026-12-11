@@ -50,7 +50,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen w-screen bg-background text-foreground flex flex-col items-center justify-center p-6 text-center select-none">
-          <div className="w-16 h-16 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-6 shadow-xs">
+          <div className="w-16 h-16 rounded-[8px] bg-destructive/10 text-destructive flex items-center justify-center mb-6 shadow-xs">
             <AlertTriangle className="w-8 h-8" />
           </div>
 
@@ -62,7 +62,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </p>
 
           {this.state.error && (
-            <div className="w-full max-w-lg p-3.5 mb-6 text-left rounded-lg bg-muted border border-border font-mono text-xs overflow-x-auto text-destructive max-h-40">
+            <div className="w-full max-w-lg p-3.5 mb-6 text-left rounded-[6px] bg-muted border border-border font-mono text-xs overflow-x-auto text-destructive max-h-40">
               <p className="font-semibold mb-1">{this.state.error.name}: {this.state.error.message}</p>
               {this.state.error.stack && (
                 <pre className="text-[11px] text-muted-foreground whitespace-pre-wrap">

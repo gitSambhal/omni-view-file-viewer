@@ -87,7 +87,7 @@ export const SubtitleViewer: React.FC<SubtitleViewerProps> = ({ textContent = ''
             <div
               key={cue.id}
               onClick={() => setSelectedCueId(cue.id)}
-              className={`p-3 rounded-lg border transition-colors cursor-pointer max-w-4xl mx-auto ${
+              className={`p-3 rounded-[6px] border transition-colors cursor-pointer max-w-4xl mx-auto ${
                 selectedCueId === cue.id
                   ? 'bg-primary/5 border-primary/40'
                   : 'bg-card border-border hover:border-foreground/20'

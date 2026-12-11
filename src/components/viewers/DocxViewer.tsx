@@ -246,7 +246,7 @@ export const DocxViewer: React.FC<DocxViewerProps> = ({ arrayBuffer, textContent
             <p className="text-xs font-medium">Parsing document layout &amp; embedded media...</p>
           </div>
         ) : error ? (
-          <div className="max-w-xl w-full p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-700 dark:text-amber-200 text-xs">
+          <div className="max-w-xl w-full p-4 bg-amber-500/10 border border-amber-500/30 rounded-[6px] text-amber-700 dark:text-amber-200 text-xs">
             <div className="flex items-center gap-2 font-semibold text-amber-600 dark:text-amber-300 mb-1">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
@@ -259,7 +259,7 @@ export const DocxViewer: React.FC<DocxViewerProps> = ({ arrayBuffer, textContent
           /* Clean Document Sheet */
           <div
             style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'top center' }}
-            className="w-full max-w-[850px] bg-card text-card-foreground p-8 md:p-14 rounded-lg border border-border transition-transform min-h-[1056px] my-2"
+            className="w-full max-w-[850px] bg-card text-card-foreground p-8 md:p-14 rounded-[6px] border border-border transition-transform min-h-[1056px] my-2"
           >
             {/* Theme-adaptive CSS rules for Word DOCX styling */}
             <style>{`
@@ -293,7 +293,7 @@ export const DocxViewer: React.FC<DocxViewerProps> = ({ arrayBuffer, textContent
             />
           </div>
         ) : (
-          <div className="w-full max-w-4xl bg-card p-6 rounded-lg border border-border font-mono text-xs text-foreground leading-relaxed whitespace-pre-wrap overflow-auto max-h-full">
+          <div className="w-full max-w-4xl bg-card p-6 rounded-[6px] border border-border font-mono text-xs text-foreground leading-relaxed whitespace-pre-wrap overflow-auto max-h-full">
             {rawText}
           </div>
         )}

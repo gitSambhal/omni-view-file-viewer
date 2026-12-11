@@ -378,6 +378,8 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
           : 'flex-start',
       paddingLeft: style.paddingLeftPercent ? `${style.paddingLeftPercent}%` : undefined,
       paddingTop: style.paddingTopPercent ? `${style.paddingTopPercent}%` : undefined,
+      paddingRight: style.paddingRightPercent ? `${style.paddingRightPercent}%` : undefined,
+      paddingBottom: style.paddingBottomPercent ? `${style.paddingBottomPercent}%` : undefined,
       boxSizing: 'border-box',
       pointerEvents: shape.isMasterOrLayoutShape ? 'none' : 'auto'
     };
@@ -405,7 +407,24 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
           <img
             src={shape.imageUrl}
             alt={shape.imageAlt || 'Slide visual'}
-            className="w-full h-full object-contain"
+            style={
+              shape.crop
+                ? (() => {
+                    const w = 1 - shape.crop.l - shape.crop.r;
+                    const h = 1 - shape.crop.t - shape.crop.b;
+                    return {
+                      position: 'absolute' as const,
+                      maxWidth: 'none',
+                      width: `${100 / w}%`,
+                      height: `${100 / h}%`,
+                      left: `${(-shape.crop.l / w) * 100}%`,
+                      top: `${(-shape.crop.t / h) * 100}%`,
+                      objectFit: 'fill' as const
+                    };
+                  })()
+                : { objectFit: 'fill' as const }
+            }
+            className={shape.crop ? '' : 'w-full h-full'}
           />
         </div>
       );
@@ -418,7 +437,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
         <div
           key={shape.id}
           style={posStyle}
-          className="overflow-auto rounded-lg border border-border bg-card shadow-xs p-1"
+          className="overflow-auto rounded-[6px] border border-border bg-card shadow-xs p-1"
         >
           <table className="w-full h-full text-xs border-collapse table-fixed">
             {colWidths && colWidths.length > 0 && (
@@ -465,13 +484,23 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
 
     // 4. Standard Text Shape / Title / Subtitle / Body / Shapes with text
     return (
-      <div key={shape.id} style={posStyle} className="p-0.5 sm:p-1 box-border select-text">
+      <div
+        key={shape.id}
+        style={{
+          ...posStyle,
+          paddingLeft: posStyle.paddingLeft ?? '0.8%',
+          paddingRight: posStyle.paddingRight ?? '0.8%',
+          paddingTop: posStyle.paddingTop ?? '0.5%',
+          paddingBottom: posStyle.paddingBottom ?? '0.5%'
+        }}
+        className="box-border select-text overflow-visible"
+      >
         {shape.paragraphs.map((p, pIdx) => {
           const isBullet = p.isBullet;
           return (
             <div
               key={pIdx}
-              className={`leading-snug my-0.5 ${
+              className={`${
                 p.align === 'center'
                   ? 'text-center'
                   : p.align === 'right'
@@ -480,7 +509,18 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                   ? 'text-justify'
                   : 'text-left'
               } ${isBullet ? 'flex items-start gap-1.5' : ''}`}
-              style={{ paddingLeft: p.level ? `${p.level * 1.25}rem` : undefined }}
+              style={{
+                paddingLeft: p.level ? `${p.level * 1.25}rem` : undefined,
+                // Size the line strut like the text. A 16px strut makes small text look double spaced.
+                fontSize: getProportionalFontSize(
+                  p.runs.find(r => r.fontSize)?.fontSize,
+                  shape.type === 'title' ? 32 : shape.type === 'subtitle' ? 20 : 14
+                ),
+                lineHeight: (p.lineSpacing ?? 1) * 1.2,
+                marginTop: p.spaceBefore ? getProportionalFontSize(p.spaceBefore) : undefined,
+                marginBottom: p.spaceAfter ? getProportionalFontSize(p.spaceAfter) : undefined,
+                minHeight: p.runs.length === 0 ? '1em' : undefined
+              }}
             >
               {isBullet && (
                 <span
@@ -510,7 +550,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                           ? 'line-through'
                           : 'none',
                         verticalAlign: r.superscript ? 'super' : r.subscript ? 'sub' : undefined,
-                        fontFamily: r.fontFamily ? `${r.fontFamily}, sans-serif` : undefined
+                        fontFamily: r.fontFamily ? `"${r.fontFamily}", sans-serif` : undefined
                       }}
                       className={
                         shape.type === 'title' && !r.fontSize
@@ -707,7 +747,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                     key={sd.id}
                     data-slide-idx={actualIndex}
                     onClick={() => setCurrentSlideIndex(actualIndex >= 0 ? actualIndex : idx)}
-                    className={`cursor-pointer rounded-lg p-2 border transition-colors ${
+                    className={`cursor-pointer rounded-[6px] p-2 border transition-colors ${
                       isSelected
                         ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
                         : 'border-border bg-surface-subtle hover:border-primary/40'
@@ -751,7 +791,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
               <p className="text-xs text-muted-foreground">Decoding master layouts, themes, shape matrices, and typography</p>
             </div>
           ) : error || slides.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-center p-8 max-w-md bg-card border border-border rounded-xl">
+            <div className="flex flex-col items-center justify-center text-center p-8 max-w-md bg-card border border-border rounded-[8px]">
               <Presentation className="w-10 h-10 text-amber-500 mb-3" />
               <h3 className="text-base font-semibold text-foreground mb-1">Unable to Load Presentation</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
@@ -764,7 +804,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
               <div
                 className={`w-full ${
                   presentation?.aspectRatio === '4:3' ? 'aspect-[4/3] max-w-3xl' : 'aspect-[16/9]'
-                } max-h-[78vh] rounded-lg border border-border relative overflow-hidden transition-transform duration-150 [container-type:inline-size]`}
+                } max-h-[78vh] rounded-[6px] border border-border relative overflow-hidden transition-transform duration-150 [container-type:inline-size]`}
                 style={{
                   backgroundColor: currentSlide.backgroundColor || '#FFFFFF',
                   backgroundImage: currentSlide.backgroundImageUrl
@@ -795,7 +835,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                   <div className="w-full h-full flex flex-col justify-between p-6 sm:p-10 overflow-y-auto">
                     <div>
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-[11px] font-mono tabular-nums font-bold uppercase tracking-widest px-2.5 py-1 rounded-md border border-current/20">
+                        <span className="text-[11px] font-mono tabular-nums font-bold  px-2.5 py-1 rounded-md border border-current/20">
                           Slide {currentSlide.slideNumber} of {slides.length}
                         </span>
                         {currentSlide.subtitle && (
@@ -832,7 +872,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                       </div>
 
                       {currentSlide.table && (
-                        <div className="mt-6 overflow-auto rounded-lg border border-current/20">
+                        <div className="mt-6 overflow-auto rounded-[6px] border border-current/20">
                           <table className="w-full text-xs sm:text-sm border-collapse">
                             <tbody>
                               {currentSlide.table.rows.map((row, rIdx) => (
@@ -859,7 +899,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
               </div>
 
               {/* Bottom Presentation Control Bar */}
-              <div className="flex items-center justify-between w-full max-w-2xl bg-card border border-border px-3.5 py-1.5 rounded-xl gap-3">
+              <div className="flex items-center justify-between w-full max-w-2xl bg-card border border-border px-3.5 py-1.5 rounded-[8px] gap-3">
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setCurrentSlideIndex(prev => Math.max(0, prev - 1))}
@@ -922,7 +962,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                     placeholder="Search slides..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full h-8 bg-card border border-border rounded-lg pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full h-8 bg-card border border-border rounded-[6px] pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -939,7 +979,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
                         setCurrentSlideIndex(actualIndex >= 0 ? actualIndex : idx);
                         setViewMode('slide');
                       }}
-                      className={`cursor-pointer bg-card border rounded-xl p-3.5 hover:border-primary/60 transition-colors ${
+                      className={`cursor-pointer bg-card border rounded-[8px] p-3.5 hover:border-primary/60 transition-colors ${
                         isSelected ? 'border-primary ring-1 ring-primary/30' : 'border-border'
                       }`}
                     >
@@ -973,7 +1013,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
             </div>
           ) : (
             /* Outline Reader Mode */
-            <div className="w-full max-w-4xl bg-card border border-border rounded-xl p-6 sm:p-8 overflow-y-auto flex-1">
+            <div className="w-full max-w-4xl bg-card border border-border rounded-[8px] p-6 sm:p-8 overflow-y-auto flex-1">
               <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
                 <div>
                   <h3 className="text-base font-semibold text-foreground">Presentation Outline</h3>
@@ -990,7 +1030,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
 
               <div className="space-y-4">
                 {slides.map(sd => (
-                  <div key={sd.id} className="p-4 rounded-lg bg-surface-subtle border border-border space-y-2">
+                  <div key={sd.id} className="p-4 rounded-[6px] bg-surface-subtle border border-border space-y-2">
                     <div className="flex items-center justify-between text-xs font-mono tabular-nums text-primary font-semibold">
                       <span>Slide {sd.slideNumber}</span>
                       {sd.subtitle && <span className="text-muted-foreground italic font-sans font-normal">{sd.subtitle}</span>}
@@ -1027,7 +1067,7 @@ export const PptxViewer: React.FC<PptxViewerProps> = ({ arrayBuffer, textContent
 
             <div className="flex-1 overflow-y-auto p-4 text-xs leading-relaxed text-foreground">
               {currentSlide.notes ? (
-                <div className="p-3 bg-surface-subtle rounded-lg border border-border whitespace-pre-wrap">
+                <div className="p-3 bg-surface-subtle rounded-[6px] border border-border whitespace-pre-wrap">
                   {currentSlide.notes}
                 </div>
               ) : (

@@ -4,7 +4,7 @@
  * OmniView File Studio - 100% Offline & Local File Previewer
  */
 
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import { Upload, Columns2, X, Loader2, AlertTriangle, Binary, FileText, Trash2, Download } from 'lucide-react';
 import { useTheme } from './hooks/useTheme';
 import { useToast } from './hooks/useToast';
@@ -12,8 +12,6 @@ import { useLiveSync } from './hooks/useLiveSync';
 import { TabFile, FileCategory } from './types/file';
 import { detectFileCategory, getFileExtension, probeAmbiguousCategory, formatFileSize } from './services/fileDetector';
 import { getFreshDiskFile, readDiskTextWindow } from './services/diskReader';
-import { getSampleTabFiles } from './services/sampleFiles';
-import { generateSampleEpubBuffer } from './services/sampleEpub';
 import { generateSampleWavBlob, generateSampleVideoBlob } from './services/sampleMedia';
 
 import { Header } from './components/Header';
@@ -29,37 +27,41 @@ import { LiveSyncModal } from './components/LiveSyncModal';
 import { SupportedFormatsModal } from './components/SupportedFormatsModal';
 import { OpenFileFromUrlModal } from './components/OpenFileFromUrlModal';
 import { PasteFileModal } from './components/PasteFileModal';
-import { CodeRunnersModal } from './components/CodeRunnersModal';
-import { NpmTesterModal } from './components/NpmTesterModal';
 import { ToastContainer } from './components/Toast';
 import { HexViewer } from './components/HexViewer';
 import { ViewerErrorBoundary } from './components/ViewerErrorBoundary';
 import { DiskStreamBar } from './components/DiskStreamBar';
 import { Button } from './components/ui/button';
 
-import { PdfViewer } from './components/viewers/PdfViewer';
-import { DocxViewer } from './components/viewers/DocxViewer';
-import { ExcelViewer } from './components/viewers/ExcelViewer';
-import { PptxViewer } from './components/viewers/PptxViewer';
-import { CodeViewer } from './components/viewers/CodeViewer';
-import { MarkdownViewer } from './components/viewers/MarkdownViewer';
-import { DatabaseViewer } from './components/viewers/DatabaseViewer';
-import { ImageViewer } from './components/viewers/ImageViewer';
-import { MediaViewer } from './components/viewers/MediaViewer';
-import { ZipViewer } from './components/viewers/ZipViewer';
-import { JsonXmlViewer } from './components/viewers/JsonXmlViewer';
-import { TextViewer } from './components/viewers/TextViewer';
-import { LogViewer } from './components/viewers/LogViewer';
-import { SubtitleViewer } from './components/viewers/SubtitleViewer';
-import { GeoJsonViewer } from './components/viewers/GeoJsonViewer';
-import { EbookViewer } from './components/viewers/EbookViewer';
-import { HttpRestViewer } from './components/viewers/HttpRestViewer';
-import { BinaryInspectorViewer } from './components/viewers/BinaryInspectorViewer';
-import { FontViewer } from './components/viewers/FontViewer';
-import { CertificateViewer } from './components/viewers/CertificateViewer';
-import { HtmlPreviewViewer } from './components/viewers/HtmlPreviewViewer';
-import { MediaGalleryViewer } from './components/viewers/MediaGalleryViewer';
 import { useFormatSeo } from './hooks/useFormatSeo';
+
+
+const CodeRunnersModal = lazy(() => import('./components/CodeRunnersModal').then(m => ({ default: m.CodeRunnersModal })));
+const NpmTesterModal = lazy(() => import('./components/NpmTesterModal').then(m => ({ default: m.NpmTesterModal })));
+const loadSampleFiles = () => import('./services/sampleFiles');
+const loadSampleEpub = () => import('./services/sampleEpub');
+const PdfViewer = lazy(() => import('./components/viewers/PdfViewer').then(m => ({ default: m.PdfViewer })));
+const DocxViewer = lazy(() => import('./components/viewers/DocxViewer').then(m => ({ default: m.DocxViewer })));
+const ExcelViewer = lazy(() => import('./components/viewers/ExcelViewer').then(m => ({ default: m.ExcelViewer })));
+const PptxViewer = lazy(() => import('./components/viewers/PptxViewer').then(m => ({ default: m.PptxViewer })));
+const CodeViewer = lazy(() => import('./components/viewers/CodeViewer').then(m => ({ default: m.CodeViewer })));
+const MarkdownViewer = lazy(() => import('./components/viewers/MarkdownViewer').then(m => ({ default: m.MarkdownViewer })));
+const DatabaseViewer = lazy(() => import('./components/viewers/DatabaseViewer').then(m => ({ default: m.DatabaseViewer })));
+const ImageViewer = lazy(() => import('./components/viewers/ImageViewer').then(m => ({ default: m.ImageViewer })));
+const MediaViewer = lazy(() => import('./components/viewers/MediaViewer').then(m => ({ default: m.MediaViewer })));
+const ZipViewer = lazy(() => import('./components/viewers/ZipViewer').then(m => ({ default: m.ZipViewer })));
+const JsonXmlViewer = lazy(() => import('./components/viewers/JsonXmlViewer').then(m => ({ default: m.JsonXmlViewer })));
+const TextViewer = lazy(() => import('./components/viewers/TextViewer').then(m => ({ default: m.TextViewer })));
+const LogViewer = lazy(() => import('./components/viewers/LogViewer').then(m => ({ default: m.LogViewer })));
+const SubtitleViewer = lazy(() => import('./components/viewers/SubtitleViewer').then(m => ({ default: m.SubtitleViewer })));
+const GeoJsonViewer = lazy(() => import('./components/viewers/GeoJsonViewer').then(m => ({ default: m.GeoJsonViewer })));
+const EbookViewer = lazy(() => import('./components/viewers/EbookViewer').then(m => ({ default: m.EbookViewer })));
+const HttpRestViewer = lazy(() => import('./components/viewers/HttpRestViewer').then(m => ({ default: m.HttpRestViewer })));
+const BinaryInspectorViewer = lazy(() => import('./components/viewers/BinaryInspectorViewer').then(m => ({ default: m.BinaryInspectorViewer })));
+const FontViewer = lazy(() => import('./components/viewers/FontViewer').then(m => ({ default: m.FontViewer })));
+const CertificateViewer = lazy(() => import('./components/viewers/CertificateViewer').then(m => ({ default: m.CertificateViewer })));
+const HtmlPreviewViewer = lazy(() => import('./components/viewers/HtmlPreviewViewer').then(m => ({ default: m.HtmlPreviewViewer })));
+const MediaGalleryViewer = lazy(() => import('./components/viewers/MediaGalleryViewer').then(m => ({ default: m.MediaGalleryViewer })));
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -69,14 +71,15 @@ export default function App() {
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(100);
 
-  const handleLoadSampleFiles = useCallback(() => {
+  const handleLoadSampleFiles = useCallback(async () => {
+    const { getSampleTabFiles } = await loadSampleFiles();
     const sampleTabs = getSampleTabFiles();
     setTabs(sampleTabs);
     setActiveTabId('sample-md');
     addToast('info', 'Sample Files Loaded', 'Loaded 10+ interactive demo files (Markdown, PDF, Excel, SQLite, Python, Media).');
 
     // Lazily populate sample EPUB, Audio, and Video buffers
-    generateSampleEpubBuffer().then(buf => {
+    loadSampleEpub().then(m => m.generateSampleEpubBuffer()).then(buf => {
       setTabs(prev =>
         prev.map(t =>
           t.id === 'sample-epub' ? { ...t, arrayBuffer: buf, size: buf.byteLength } : t
@@ -1918,7 +1921,7 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
     if (tab.loadError) {
       return (
         <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 bg-background text-foreground overflow-auto">
-          <div className="studio-surface max-w-md w-full rounded-lg border border-border bg-card p-6 space-y-4 text-left">
+          <div className="studio-surface max-w-md w-full rounded-[6px] border border-border bg-card p-6 space-y-4 text-left">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-4 h-4" />
@@ -1986,7 +1989,15 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         onOpenAsText={() => handleSetTabReader(tab.id, 'text')}
         onDownload={() => handleDownloadTabFile(tab.id)}
       >
-        {renderCategoryContent(tab, currentCategory)}
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center text-muted-foreground">
+              <Loader2 className="size-5 animate-spin" aria-label="Loading viewer" />
+            </div>
+          }
+        >
+          {renderCategoryContent(tab, currentCategory)}
+        </Suspense>
       </ViewerErrorBoundary>
     );
   };
@@ -2237,12 +2248,12 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
       onDragOver={handleAppDragOver}
       onDragLeave={handleAppDragLeave}
       onDrop={handleAppDrop}
-      className="flex flex-col h-[100dvh] w-full bg-background text-foreground overflow-hidden font-sans transition-colors duration-150 relative"
+      className="flex flex-col md:flex-row h-[100dvh] w-full bg-background text-foreground overflow-hidden font-sans transition-colors duration-150 relative"
     >
       {/* Crisp Full-Viewport Drag & Drop Overlay */}
       {isDraggingOverApp && (
         <div className="fixed inset-0 z-50 bg-background/85 flex flex-col items-center justify-center p-6 pointer-events-none">
-          <div className="studio-surface bg-card border border-primary p-7 rounded-lg shadow-[0_18px_48px_rgba(0,0,0,0.22)] flex flex-col items-center text-center max-w-sm space-y-3">
+          <div className="studio-surface bg-card border border-primary p-7 rounded-[6px] shadow-[0_18px_48px_rgba(0,0,0,0.22)] flex flex-col items-center text-center max-w-sm space-y-3">
             <div className="w-10 h-10 rounded-md border border-primary/30 bg-accent text-primary flex items-center justify-center">
               <Upload className="w-5 h-5" />
             </div>
@@ -2260,7 +2271,7 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
 
       {/* Large-File / Folder Parsing Progress Indicator */}
       {parsingState.active && (
-        <div className="fixed bottom-9 right-4 z-50 w-72 rounded-lg border border-border bg-popover p-3 shadow-[0_10px_28px_rgba(0,0,0,0.2)] space-y-2">
+        <div className="fixed bottom-9 right-4 z-50 w-72 rounded-[6px] border border-border bg-popover p-3 shadow-[0_10px_28px_rgba(0,0,0,0.2)] space-y-2">
           <div className="flex items-center justify-between text-xs gap-2">
             <span className="flex items-center gap-1.5 font-medium text-foreground truncate">
               <Loader2 className="w-3.5 h-3.5 text-primary animate-spin shrink-0" />
@@ -2295,6 +2306,7 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         onOpenRunnersGuide={() => setIsRunnersGuideOpen(true)}
         onOpenNpmTester={() => setIsNpmTesterOpen(true)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        onGoHome={() => setActiveTabId('welcome')}
         onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         isSidebarOpen={isSidebarOpen}
         isMetadataOpen={isMetadataOpen}
@@ -2311,6 +2323,8 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         onRenameCurrentFile={handleRenameCurrentTab}
       />
 
+      {/* Workspace column: files panel, stage, status bar */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
       {/* Workspace Body: Sidebar + Center Panes + Optional Metadata Inspector */}
       <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden relative">
         <Sidebar
@@ -2319,7 +2333,10 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
           tabs={tabs}
           activeTabId={activeTabId}
           splitTabId={isSplitView ? splitTabId : null}
-          onSelectTab={setActiveTabId}
+          onSelectTab={(id) => {
+            setActiveTabId(id);
+            if (window.matchMedia('(max-width: 767px)').matches) setIsSidebarOpen(false);
+          }}
           onOpenInSplitPane={handleOpenInSplitPane}
           onCloseTab={(id) => {
             if (splitTabId === id) {
@@ -2346,6 +2363,7 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
           {tabs.length > 0 && (
             <DocumentBar
+              showTabStrip={!isSidebarOpen}
               tabs={tabs}
               activeTab={activeTab}
               activeTabId={activeTabId}
@@ -2502,6 +2520,7 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
         onToggleMetadata={() => setIsMetadataOpen(prev => !prev)}
         onOpenLiveSyncDashboard={() => setIsLiveSyncDashboardOpen(true)}
       />
+      </div>
 
       {/* Global Command Palette */}
       <CommandPalette
@@ -2556,7 +2575,8 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
       <SupportedFormatsModal
         isOpen={isSupportedFormatsModalOpen}
         onClose={() => setIsSupportedFormatsModalOpen(false)}
-        onLoadSamples={() => {
+        onLoadSamples={async () => {
+          const { getSampleTabFiles } = await loadSampleFiles();
           setTabs(getSampleTabFiles());
           setActiveTabId('sample-md');
           addToast('info', 'Demos Loaded', 'Loaded interactive sample files.');
@@ -2580,32 +2600,44 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
       />
 
       {/* Code Runners Directory & Samples Modal */}
-      <CodeRunnersModal
-        isOpen={isRunnersGuideOpen}
-        onClose={() => setIsRunnersGuideOpen(false)}
-        onLoadSampleSnippet={handleLoadSampleSnippet}
-      />
+      {isRunnersGuideOpen && (
+        <Suspense fallback={null}>
+          <CodeRunnersModal
+            isOpen={isRunnersGuideOpen}
+            onClose={() => setIsRunnersGuideOpen(false)}
+            onLoadSampleSnippet={handleLoadSampleSnippet}
+          />
+        </Suspense>
+      )}
 
       {/* NPM Package Tester & Live CDN Playground Modal */}
-      <NpmTesterModal
-        isOpen={isNpmTesterOpen}
-        onClose={() => setIsNpmTesterOpen(false)}
-        onInsertImport={handleInsertImportStatement}
-        onOpenAsNewTab={handleLoadSampleSnippet}
-      />
+      {isNpmTesterOpen && (
+        <Suspense fallback={null}>
+          <NpmTesterModal
+            isOpen={isNpmTesterOpen}
+            onClose={() => setIsNpmTesterOpen(false)}
+            onInsertImport={handleInsertImportStatement}
+            onOpenAsNewTab={handleLoadSampleSnippet}
+          />
+        </Suspense>
+      )}
 
       {/* Dedicated Media Lightbox & Gallery Studio Modal */}
-      <MediaGalleryViewer
-        mediaFiles={mediaTabs}
-        currentIndex={currentMediaIndex >= 0 ? currentMediaIndex : 0}
-        isOpen={isGalleryLightboxOpen}
-        onClose={() => setIsGalleryLightboxOpen(false)}
-        onSelectIndex={(index) => {
-          if (mediaTabs[index]) setActiveTabId(mediaTabs[index].id);
-        }}
-        onNavigate={handleNavigateMedia}
-        onDownloadFile={handleDownloadTabFile}
-      />
+      {isGalleryLightboxOpen && (
+        <Suspense fallback={null}>
+          <MediaGalleryViewer
+            mediaFiles={mediaTabs}
+            currentIndex={currentMediaIndex >= 0 ? currentMediaIndex : 0}
+            isOpen={isGalleryLightboxOpen}
+            onClose={() => setIsGalleryLightboxOpen(false)}
+            onSelectIndex={(index) => {
+              if (mediaTabs[index]) setActiveTabId(mediaTabs[index].id);
+            }}
+            onNavigate={handleNavigateMedia}
+            onDownloadFile={handleDownloadTabFile}
+          />
+        </Suspense>
+      )}
 
       {/* Non-blocking Toasts */}
       <ToastContainer toasts={toasts} onRemove={removeToast} />

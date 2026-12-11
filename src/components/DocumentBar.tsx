@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { TabFile, FileCategory } from '../types/file';
 import { ReaderSwitcher } from './ReaderSwitcher';
+import { ExtChip } from './ui/ext-chip';
 import { formatFileSize } from '../services/fileDetector';
 import {
   ContextMenu,
@@ -61,6 +62,8 @@ import {
 } from './ui/dropdown-menu';
 
 export interface DocumentBarProps {
+  /** Hide the tab strip when the sidebar already lists every open file. */
+  showTabStrip?: boolean;
   tabs: TabFile[];
   activeTab: TabFile | null;
   activeTabId: string | null;
@@ -97,6 +100,7 @@ export interface DocumentBarProps {
 }
 
 export const DocumentBar: React.FC<DocumentBarProps> = ({
+  showTabStrip = true,
   tabs,
   activeTab,
   activeTabId,
@@ -144,47 +148,11 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
     }
   }, [activeTabId, tabs.length]);
 
-  const getCategoryIcon = (category: FileCategory, isActive: boolean) => {
-    const cls = `w-3.5 h-3.5 shrink-0 transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground'}`;
-    switch (category) {
-      case 'pdf':
-      case 'docx':
-        return <FileText className={cls} />;
-      case 'excel':
-        return <Table className={cls} />;
-      case 'pptx':
-        return <Presentation className={cls} />;
-      case 'code':
-      case 'json':
-        return <Code className={cls} />;
-      case 'markdown':
-        return <FileCode className={cls} />;
-      case 'database':
-        return <Database className={cls} />;
-      case 'image':
-        return <ImageIcon className={cls} />;
-      case 'video':
-        return <Video className={cls} />;
-      case 'audio':
-        return <Music className={cls} />;
-      case 'archive':
-        return <Archive className={cls} />;
-      case 'log':
-        return <Terminal className={cls} />;
-      case 'subtitle':
-        return <Captions className={cls} />;
-      case 'geojson':
-        return <MapPin className={cls} />;
-      case 'ebook':
-        return <BookOpen className={cls} />;
-      default:
-        return <Eye className={cls} />;
-    }
-  };
-
   const activeCategory = activeTab ? (activeTab.activeReader || activeTab.category) : null;
   const isMediaFile = Boolean(activeCategory && ['image', 'video', 'audio'].includes(activeCategory));
-  const isDocumentOrZoomable = Boolean(activeCategory && ['pdf', 'docx', 'pptx', 'image', 'ebook', 'markdown', 'html'].includes(activeCategory));
+  const isDocumentOrZoomable = Boolean(activeCategory && ['markdown', 'html'].includes(activeCategory));
+  // These viewers have their own zoom and download buttons. The bar skips them to avoid repeats.
+  const viewerHasOwnDownload = Boolean(activeCategory && ['pdf', 'image', 'html'].includes(activeCategory));
   const isTextCopyable = Boolean(activeTab?.textContent);
 
   const handleCopy = () => {
@@ -210,12 +178,13 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
   const zoomPresets = [50, 75, 90, 100, 125, 150, 200];
 
   return (
-    <div className="h-11 bg-surface-subtle border-b border-border flex items-center justify-between min-w-0 shrink-0 select-none z-30 font-sans">
-      {/* Left / Center Scrollable Zone: Tactile Open-File Tab Switcher */}
+    <div className="bg-surface-subtle border-b border-border flex flex-col min-w-0 shrink-0 select-none z-30 font-sans">
+      {/* Open-file tab switcher */}
+      {showTabStrip && (
       <div
         role="tablist"
         aria-label="Open Files"
-        className="flex-1 min-w-0 h-full flex items-center gap-1 px-2.5 overflow-x-auto no-scrollbar"
+        className="w-full min-w-0 h-10 shrink-0 flex items-center gap-1 px-2.5 overflow-x-auto no-scrollbar"
       >
         {tabs.map(tab => {
           const isActive = tab.id === activeTabId;
@@ -238,13 +207,13 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
                     }
                   }}
                   data-active-tab={isActive ? 'true' : 'false'}
-                  className={`group relative flex items-center gap-2 px-2.5 h-7 rounded-md text-xs cursor-pointer transition-all max-w-[200px] min-w-[104px] shrink-0 whitespace-nowrap ${
+                  className={`group relative flex items-center gap-2 px-2.5 h-7 rounded-[4px] text-xs cursor-pointer transition-colors max-w-[220px] min-w-[120px] shrink-0 whitespace-nowrap ${
                     isActive
-                      ? 'bg-card text-foreground border border-border shadow-[0_1px_2px_rgba(0,0,0,0.06)] font-medium'
+                      ? 'bg-card text-foreground border border-border shadow-[inset_0_-2px_0_var(--primary)] font-medium'
                       : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground border border-transparent'
                   }`}
                 >
-                  {getCategoryIcon(tab.category, isActive)}
+                  <ExtChip extension={tab.extension} category={tab.category} />
                   <span className="truncate flex-1 text-xs">{tab.name}</span>
 
                   {isSplit && !isActive && (
@@ -266,7 +235,7 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
                     </span>
                   )}
 
-                  {tab.liveSyncActive && (
+                  {tab.liveSyncActive && tab.syncStatus === 'syncing' && (
                     <button
                       type="button"
                       className="flex items-center justify-center shrink-0 p-0.5 rounded hover:bg-muted cursor-pointer"
@@ -393,10 +362,11 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
           <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
+      )}
 
       {/* Right-Docked Contextual Document Controls (Pinned, Single-Line) */}
       {activeTab && (
-        <div className="shrink-0 h-full px-3 border-l border-border bg-card/70 flex items-center gap-1.5 text-xs">
+        <div className={`w-full shrink-0 h-9 px-3 bg-card/70 flex ${showTabStrip ? 'border-t border-border' : ''} items-center gap-1.5 text-xs overflow-x-auto no-scrollbar`}>
           <ReaderSwitcher
             activeTab={activeTab}
             onSelectReader={onSelectReader}
@@ -473,10 +443,6 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
             </div>
           )}
 
-          <span className="hidden xl:inline text-[11px] font-mono text-muted-foreground tabular-nums px-1.5 border-l border-border">
-            {formatFileSize(activeTab.size)}
-          </span>
-
           {isTextCopyable && (
             <button
               type="button"
@@ -486,18 +452,6 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
               aria-label="Copy"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-            </button>
-          )}
-
-          {onDownloadActiveFile && (
-            <button
-              type="button"
-              onClick={onDownloadActiveFile}
-              className="w-7 h-7 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              title="Download file"
-              aria-label="Download"
-            >
-              <Download className="w-3.5 h-3.5" />
             </button>
           )}
 

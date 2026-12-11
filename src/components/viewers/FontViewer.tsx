@@ -166,7 +166,7 @@ export const FontViewer: React.FC<FontViewerProps> = ({
                   <button
                     key={idx}
                     onClick={() => handleCopyChar(char)}
-                    className={`p-2.5 bg-card hover:bg-surface-subtle border rounded-lg flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer group ${
+                    className={`p-2.5 bg-card hover:bg-surface-subtle border rounded-[6px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer group ${
                       isCopied ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-border hover:border-primary/40'
                     }`}
                   >
@@ -188,7 +188,7 @@ export const FontViewer: React.FC<FontViewerProps> = ({
 
         {activeTab === 'specimen' && (
           <div className="max-w-4xl mx-auto space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-card p-4 rounded-lg border border-border">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-card p-4 rounded-[6px] border border-border">
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Font Size</span>
@@ -236,7 +236,7 @@ export const FontViewer: React.FC<FontViewerProps> = ({
               </div>
             </div>
 
-            <div className="bg-card border border-border rounded-lg p-6 sm:p-8 min-h-[320px]">
+            <div className="bg-card border border-border rounded-[6px] p-6 sm:p-8 min-h-[320px]">
               <div
                 contentEditable
                 suppressContentEditableWarning

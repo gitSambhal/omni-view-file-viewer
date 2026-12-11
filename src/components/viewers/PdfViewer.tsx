@@ -521,11 +521,6 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
       <div className="flex flex-wrap items-center justify-between px-3 py-1 bg-background border-b border-border/60 gap-2 shrink-0 z-10 select-none min-h-9">
         {/* Left Section: Document Tag & Navigation Toggle */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground whitespace-nowrap">
-            <FileText className="w-3.5 h-3.5 text-rose-500" />
-            <span>PDF</span>
-          </div>
-
           {/* Encryption / Decryption Security Badge */}
           {isEncrypted && (
             <div
@@ -659,7 +654,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
               </button>
 
               {showQualityMenu && (
-                <div className="absolute right-0 mt-1 w-44 bg-popover text-popover-foreground border border-border rounded-lg py-1 z-30 font-sans text-xs shadow-md">
+                <div className="absolute right-0 mt-1 w-44 bg-popover text-popover-foreground border border-border rounded-[6px] py-1 z-30 font-sans text-xs shadow-md">
                   <div className="px-3 py-1 font-medium text-[11px] text-muted-foreground">
                     Rendering Sharpness
                   </div>
@@ -774,18 +769,6 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
               {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
 
-            {/* Download */}
-            {pdfBlobUrl && (
-              <a
-                href={pdfBlobUrl}
-                download={filename}
-                className="flex items-center gap-1 px-2.5 h-7 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                title="Download PDF"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Download</span>
-              </a>
-            )}
           </div>
         )}
       </div>
@@ -903,7 +886,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
                     <button
                       key={i}
                       onClick={() => setCurrentPage(i + 1)}
-                      className={`p-2 rounded-lg text-center flex flex-col items-center justify-center border transition-colors cursor-pointer ${
+                      className={`p-2 rounded-[6px] text-center flex flex-col items-center justify-center border transition-colors cursor-pointer ${
                         currentPage === i + 1
                           ? 'border-primary bg-primary/10 text-primary font-semibold'
                           : 'border-border bg-surface-subtle text-muted-foreground hover:text-foreground hover:border-primary/40'
@@ -980,11 +963,11 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
         )}
 
         {/* Center Canvas Stage */}
-        <div className="flex-1 min-h-0 min-w-0 bg-surface-subtle dark:bg-[#080A0E] flex justify-center items-start overflow-auto p-4 sm:p-8 transition-colors">
+        <div className="flex-1 min-h-0 min-w-0 bg-surface-subtle dark:bg-[#080A0E] flex items-start overflow-auto p-4 sm:p-8 transition-colors">
           {/* Decryption Required UI Prompt */}
           {isPasswordRequired ? (
-            <div className="w-full max-w-md my-auto p-6 sm:p-8 bg-card rounded-xl border border-border text-center space-y-5 animate-in fade-in duration-150">
-              <div className="w-12 h-12 mx-auto rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-500">
+            <div className="w-full max-w-md my-auto p-6 sm:p-8 bg-card rounded-[8px] border border-border text-center space-y-5 animate-in fade-in duration-150">
+              <div className="w-12 h-12 mx-auto rounded-[6px] bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-500">
                 <Lock className="w-6 h-6" />
               </div>
 
@@ -999,7 +982,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
 
               {/* Sample Hint */}
               {isSampleAuditPdf && (
-                <div className="p-2.5 rounded-lg bg-primary/10 border border-primary/25 text-xs text-primary flex items-center justify-between">
+                <div className="p-2.5 rounded-[6px] bg-primary/10 border border-primary/25 text-xs text-primary flex items-center justify-between">
                   <span>Hint password: <strong className="font-mono">omniview</strong></span>
                   <button
                     type="button"
@@ -1029,7 +1012,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
                       setPasswordInput(e.target.value);
                       if (passwordError) setPasswordError(null);
                     }}
-                    className="w-full pl-9 pr-10 py-2 bg-surface-subtle border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full pl-9 pr-10 py-2 bg-surface-subtle border border-border rounded-[6px] text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     autoFocus
                   />
                   <button
@@ -1043,7 +1026,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
                 </div>
 
                 {passwordError && (
-                  <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/25 text-destructive text-xs font-medium flex items-center justify-center gap-1.5">
+                  <div className="p-2.5 rounded-[6px] bg-destructive/10 border border-destructive/25 text-destructive text-xs font-medium flex items-center justify-center gap-1.5">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{passwordError}</span>
                   </div>
@@ -1052,7 +1035,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
                 <button
                   type="submit"
                   disabled={isDecrypting}
-                  className="w-full py-2 px-4 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2 px-4 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-[6px] text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isDecrypting ? (
                     <>
@@ -1074,7 +1057,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
               <p className="text-xs font-mono">Rendering document pages at HiDPI quality...</p>
             </div>
           ) : error ? (
-            <div className="max-w-md p-6 bg-destructive/10 border border-destructive/30 rounded-xl text-center space-y-4 my-auto">
+            <div className="max-w-md p-6 bg-destructive/10 border border-destructive/30 rounded-[8px] text-center space-y-4 my-auto">
               <AlertTriangle className="w-9 h-9 text-destructive mx-auto" />
               <div className="space-y-1">
                 <h4 className="font-semibold text-foreground text-base">Unable to Parse PDF</h4>
@@ -1097,7 +1080,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ objectUrl, arrayBuffer, fi
           ) : (
             /* HiDPI Paper Canvas Rendering */
             <div
-              className="bg-white rounded-sm p-0 border border-border transition-transform my-auto overflow-hidden shrink-0"
+              className="bg-white rounded-sm p-0 border border-border transition-transform my-auto mx-auto overflow-hidden shrink-0"
               style={{
                 width: pageDimensions ? `${pageDimensions.width}px` : 'auto',
                 height: pageDimensions ? `${pageDimensions.height}px` : 'auto'

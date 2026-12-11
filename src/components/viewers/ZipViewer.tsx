@@ -620,7 +620,7 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
   if (error || !parsedArchive) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 bg-background text-foreground font-sans">
-        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive mb-3">
+        <div className="p-3 rounded-[6px] bg-destructive/10 border border-destructive/20 text-destructive mb-3">
           <Archive className="w-6 h-6" />
         </div>
         <h3 className="text-sm font-semibold">Unable to Parse Container</h3>
@@ -1143,7 +1143,7 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({
           ) : (
             /* Empty selection placeholder */
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <div className="w-12 h-12 rounded-[8px] bg-primary/10 text-primary flex items-center justify-center">
                 <Eye className="w-6 h-6" />
               </div>
               <h3 className="text-sm font-semibold text-foreground">Direct Archive Preview</h3>

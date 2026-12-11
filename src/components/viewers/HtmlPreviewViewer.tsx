@@ -313,13 +313,6 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
           </button>
 
-          <button
-            onClick={handleDownload}
-            className="h-6.5 w-6.5 flex items-center justify-center bg-background hover:bg-muted text-muted-foreground hover:text-foreground rounded-md border border-border transition-colors cursor-pointer"
-            title="Download HTML"
-          >
-            <Download className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
 
@@ -328,7 +321,7 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
         {viewMode === 'preview' && (
           <div className="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 min-h-0 min-w-0 overflow-auto bg-surface-subtle">
             <div
-              className={`h-full transition-all duration-200 flex flex-col bg-white rounded-lg overflow-hidden border border-border ${
+              className={`h-full transition-all duration-200 flex flex-col bg-white rounded-[6px] overflow-hidden border border-border ${
                 viewport === 'mobile'
                   ? 'w-[375px] max-h-[720px]'
                   : viewport === 'tablet'
@@ -406,7 +399,7 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto bg-card p-3 rounded-lg border border-border font-mono text-xs space-y-0.5">
+            <div className="flex-1 overflow-auto bg-card p-3 rounded-[6px] border border-border font-mono text-xs space-y-0.5">
               {parsedDomTree ? (
                 <DomNodeItem node={parsedDomTree} searchTerm={domSearchTerm} />
               ) : (
@@ -417,7 +410,7 @@ export const HtmlPreviewViewer: React.FC<HtmlPreviewViewerProps> = ({
         )}
 
         {isConsoleOpen && (
-          <div className="absolute bottom-0 left-0 right-0 h-48 bg-card border-t border-border shadow-lg flex flex-col z-30 font-mono text-xs">
+          <div className="absolute bottom-0 left-0 right-0 h-48 bg-card border-t border-border shadow-[0_10px_28px_rgba(12,14,18,0.18)] flex flex-col z-30 font-mono text-xs">
             <div className="flex items-center justify-between px-3 py-1.5 bg-surface-subtle border-b border-border select-none">
               <div className="flex items-center gap-2 tabular-nums">
                 <Terminal className="w-3.5 h-3.5 text-emerald-500" />

@@ -74,7 +74,7 @@ export class ViewerErrorBoundary extends Component<ViewerErrorBoundaryProps, Vie
 
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 bg-background text-foreground overflow-auto">
-        <div className="studio-surface max-w-md w-full rounded-lg border border-border bg-card p-6 space-y-4 text-left">
+        <div className="studio-surface max-w-md w-full rounded-[6px] border border-border bg-card p-6 space-y-4 text-left">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-md bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-center shrink-0">
               <AlertTriangle className="w-4 h-4" />

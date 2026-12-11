@@ -35,7 +35,7 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onRemove }) => {
         return (
           <div
             key={toast.id}
-            className="studio-surface pointer-events-auto px-3 py-2.5 rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_10px_28px_rgba(0,0,0,0.2)] flex items-start gap-2.5 transition-all transform animate-in fade-in slide-in-from-bottom-2 duration-150"
+            className="studio-surface pointer-events-auto px-3 py-2.5 rounded-[6px] border border-border bg-popover text-popover-foreground shadow-[0_10px_28px_rgba(0,0,0,0.2)] flex items-start gap-2.5 transition-all transform animate-in fade-in slide-in-from-bottom-2 duration-150"
           >
             <div className="mt-0.5">{icon}</div>
             <div className="flex-1 min-w-0">

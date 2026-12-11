@@ -177,7 +177,7 @@ export const CodeRunnersModal: React.FC<CodeRunnersModalProps> = ({
         {/* Header */}
         <DialogHeader className="p-4 border-b border-border bg-muted/40 text-left">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 font-bold">
+            <div className="p-2.5 rounded-[8px] bg-emerald-500/10 text-emerald-500 font-bold">
               <Code2 className="w-5 h-5" />
             </div>
             <div>
@@ -208,7 +208,7 @@ export const CodeRunnersModal: React.FC<CodeRunnersModalProps> = ({
                 <button
                   key={runner.id}
                   onClick={() => setSelectedRunner(runner.id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-between text-xs ${
+                  className={`w-full text-left px-3 py-2 rounded-[6px] transition-all cursor-pointer flex items-center justify-between text-xs ${
                     isSelected
                       ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
                       : 'hover:bg-muted text-foreground'
@@ -273,7 +273,7 @@ export const CodeRunnersModal: React.FC<CodeRunnersModalProps> = ({
                 {activeRunnerMeta.capabilities.map((cap, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 p-2 rounded-lg bg-card border border-border text-foreground text-xs"
+                    className="flex items-center gap-2 p-2 rounded-[6px] bg-card border border-border text-foreground text-xs"
                   >
                     <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                     <span>{cap}</span>
@@ -308,7 +308,7 @@ export const CodeRunnersModal: React.FC<CodeRunnersModalProps> = ({
                 </Button>
               </div>
 
-              <div className="bg-muted/80 text-foreground p-3.5 rounded-xl font-mono text-xs overflow-x-auto border border-border max-h-56">
+              <div className="bg-muted/80 text-foreground p-3.5 rounded-[8px] font-mono text-xs overflow-x-auto border border-border max-h-56">
                 <pre className="m-0 whitespace-pre leading-relaxed">{currentSample.code}</pre>
               </div>
             </div>

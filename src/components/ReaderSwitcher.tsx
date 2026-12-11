@@ -540,7 +540,7 @@ export const ReaderSwitcher: React.FC<ReaderSwitcherProps> = ({ activeTab, onSel
       {/* Search-Enabled Dropdown Menu */}
       {isOpen && (
         <div
-          className="absolute left-0 top-full mt-1.5 w-80 max-h-[460px] flex flex-col bg-popover text-popover-foreground border border-border rounded-lg shadow-[0_14px_36px_rgba(0,0,0,0.2)] z-50 p-1.5 animate-in fade-in zoom-in-95 duration-100"
+          className="absolute left-0 top-full mt-1.5 w-80 max-h-[460px] flex flex-col bg-popover text-popover-foreground border border-border rounded-[6px] shadow-[0_14px_36px_rgba(0,0,0,0.2)] z-50 p-1.5 animate-in fade-in zoom-in-95 duration-100"
           style={{ zIndex: 9999 }}
         >
           {/* Header & Active File Tag */}

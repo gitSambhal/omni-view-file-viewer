@@ -65,7 +65,7 @@ export const LocalhostPermissionModal: React.FC<LocalhostPermissionModalProps> =
         {/* Header */}
         <DialogHeader className="p-4 border-b border-border bg-muted/40 text-left">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
+            <div className="p-2 rounded-[8px] bg-amber-500/10 text-amber-500 border border-amber-500/20">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
@@ -86,7 +86,7 @@ export const LocalhostPermissionModal: React.FC<LocalhostPermissionModalProps> =
         {/* Modal Body */}
         <ScrollArea className="max-h-[60vh] p-5 space-y-4 text-xs">
           {/* Target URL Banner */}
-          <div className="p-3.5 bg-surface-subtle rounded-lg border border-border space-y-2">
+          <div className="p-3.5 bg-surface-subtle rounded-[6px] border border-border space-y-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium flex items-center gap-1.5">
                 <Server className="w-3.5 h-3.5 text-primary" />
@@ -131,7 +131,7 @@ export const LocalhostPermissionModal: React.FC<LocalhostPermissionModalProps> =
           </div>
 
           {/* Collapsible Local CORS Guide */}
-          <div className="overflow-hidden rounded-lg border border-border mt-2">
+          <div className="overflow-hidden rounded-[6px] border border-border mt-2">
             <button
               onClick={() => setShowCorsGuide(!showCorsGuide)}
               className="w-full flex items-center justify-between p-3 text-xs font-semibold text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
@@ -172,7 +172,7 @@ export const LocalhostPermissionModal: React.FC<LocalhostPermissionModalProps> =
                   </Button>
                 </div>
 
-                <div className="p-3 bg-background rounded-lg border border-border font-mono text-[11px] text-emerald-600 dark:text-emerald-400 overflow-x-auto">
+                <div className="p-3 bg-background rounded-[6px] border border-border font-mono text-[11px] text-emerald-600 dark:text-emerald-400 overflow-x-auto">
                   {selectedGuideLang === 'express' && (
                     <pre>{`// In your local Express server:
 const cors = require('cors');

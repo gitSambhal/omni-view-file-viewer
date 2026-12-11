@@ -33,7 +33,7 @@ export const UnsupportedFallback: React.FC<UnsupportedFallbackProps> = ({
 
   return (
     <div className="flex-1 w-full h-full flex items-center justify-center p-6 bg-background text-foreground">
-      <div className="studio-surface w-full max-w-md rounded-lg border border-border bg-card p-6 space-y-5">
+      <div className="studio-surface w-full max-w-md rounded-[6px] border border-border bg-card p-6 space-y-5">
         <div className="flex items-start gap-3.5">
           <div className="w-9 h-9 rounded-md border border-border bg-surface-subtle flex items-center justify-center text-muted-foreground shrink-0">
             <FileQuestion className="w-4 h-4" />

@@ -441,7 +441,7 @@ export const SupportedFormatsDashboard: React.FC<SupportedFormatsDashboardProps>
           <button
             key={tab.id}
             onClick={() => setActiveCategory(tab.id)}
-            className={`px-3 py-1 text-xs font-medium rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1 text-xs font-medium rounded-[6px] transition-all cursor-pointer whitespace-nowrap ${
               activeCategory === tab.id
                 ? 'bg-primary text-primary-foreground font-semibold shadow-2xs'
                 : 'bg-secondary/60 text-muted-foreground hover:text-foreground hover:bg-secondary'
@@ -454,7 +454,7 @@ export const SupportedFormatsDashboard: React.FC<SupportedFormatsDashboardProps>
 
       {/* Grid of Supported Format Cards */}
       {filteredFormats.length === 0 ? (
-        <div className="p-8 text-center bg-card border border-dashed border-border rounded-xl">
+        <div className="p-8 text-center bg-card border border-dashed border-border rounded-[8px]">
           <p className="text-xs text-muted-foreground">No formats match "{searchQuery}"</p>
           <Button
             variant="ghost"
@@ -473,12 +473,12 @@ export const SupportedFormatsDashboard: React.FC<SupportedFormatsDashboardProps>
               <Card
                 key={item.id}
                 onClick={() => handleFormatClick(item)}
-                className="p-3.5 cursor-pointer rounded-xl border border-border/80 bg-card hover:border-primary/50 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] active:scale-[0.98] transition-all group relative overflow-hidden"
+                className="p-3.5 cursor-pointer rounded-[8px] border border-border/80 bg-card hover:border-primary/50 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] active:scale-[0.98] transition-all group relative overflow-hidden"
               >
                 <div className="flex items-start gap-3">
                   {/* Format Category Icon */}
                   <div
-                    className={`w-9 h-9 rounded-xl ${item.iconBg} ${item.iconColor} border border-black/5 dark:border-white/5 flex items-center justify-center shrink-0 shadow-2xs transition-transform group-hover:scale-105`}
+                    className={`w-9 h-9 rounded-[8px] ${item.iconBg} ${item.iconColor} border border-black/5 dark:border-white/5 flex items-center justify-center shrink-0 shadow-2xs transition-transform group-hover:scale-105`}
                   >
                     <Icon className="w-5 h-5" />
                   </div>
@@ -540,7 +540,7 @@ export const SupportedFormatsDashboard: React.FC<SupportedFormatsDashboardProps>
       />
 
       {/* Footer summary banner with quick samples and privacy guarantee */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-secondary/40 border border-border/60 text-xs text-muted-foreground">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-[8px] bg-secondary/40 border border-border/60 text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
           <span>All 60+ formats are parsed 100% locally in browser memory without sending a single byte to external servers.</span>
