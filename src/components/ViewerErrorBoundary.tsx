@@ -6,6 +6,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Binary, FileText, Download, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
+import { isChunkLoadError, reloadOnceForNewVersion } from '../services/staleChunk';
 
 interface ViewerErrorBoundaryProps {
   children: ReactNode;
@@ -36,6 +37,8 @@ export class ViewerErrorBoundary extends Component<ViewerErrorBoundaryProps, Vie
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error(`[ViewerErrorBoundary] Failed rendering "${this.props.filename}":`, error, errorInfo);
+    // A stale tab after a new deploy: reload once to get the new files.
+    if (isChunkLoadError(error)) reloadOnceForNewVersion();
   }
 
   private isMemoryError(err: Error | null): boolean {

@@ -7,6 +7,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home, ShieldAlert } from 'lucide-react';
 import { Button } from './ui/button';
+import { isChunkLoadError, reloadOnceForNewVersion } from '../services/staleChunk';
 
 interface Props {
   children: ReactNode;
@@ -31,6 +32,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('[OmniView Global Error Caught]:', error, errorInfo);
+    // A stale tab after a new deploy: reload once to get the new files.
+    if (isChunkLoadError(error)) reloadOnceForNewVersion();
     this.setState({ error, errorInfo });
   }
 
@@ -43,7 +46,17 @@ export class ErrorBoundary extends Component<Props, State> {
       localStorage.clear();
       sessionStorage.clear();
     } catch (_) {}
-    window.location.href = '/';
+    // Drop old service workers and caches so the next load is clean.
+    const clean = async () => {
+      try {
+        const regs = await navigator.serviceWorker?.getRegistrations();
+        await Promise.all((regs || []).map(r => r.unregister()));
+        await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+      } catch (_) {}
+    };
+    clean().finally(() => {
+      window.location.href = '/';
+    });
   };
 
   public render() {
@@ -55,10 +68,12 @@ export class ErrorBoundary extends Component<Props, State> {
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight mb-2">
-            Something went wrong
+            {this.state.error && isChunkLoadError(this.state.error) ? 'A new version is available' : 'Something went wrong'}
           </h1>
           <p className="text-sm text-muted-foreground max-w-md mb-6 leading-relaxed">
-            OmniView encountered an unexpected runtime error. Your local files remain safe on your device.
+            {this.state.error && isChunkLoadError(this.state.error)
+              ? 'OmniView was updated while this tab was open. Reload to get the new version. Your local files remain safe on your device.'
+              : 'OmniView encountered an unexpected runtime error. Your local files remain safe on your device.'}
           </p>
 
           {this.state.error && (
