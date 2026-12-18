@@ -7,6 +7,7 @@
 import alasql from 'alasql';
 import { transform } from 'sucrase';
 import React from 'react';
+import { OmniBuffer, createCryptoModule, createUtilModule } from './nodeShims';
 
 export interface ConsoleLogItem {
   id: string;
@@ -304,7 +305,7 @@ export function extractImportedPackages(code: string): string[] {
     if (!pkg || pkg.startsWith('.') || pkg.startsWith('/') || pkg.startsWith('http://') || pkg.startsWith('https://')) {
       return false;
     }
-    return !builtIns.has(pkg);
+    return !builtIns.has(pkg.replace(/^node:/, ''));
   });
 }
 
@@ -393,6 +394,8 @@ export async function fetchNpmPackageMetadata(packageName: string): Promise<NpmP
  * Creates a smart sandbox require function to handle imports seamlessly in browser
  */
 function createSandboxRequire() {
+  const nodeCrypto = createCryptoModule();
+  const nodeUtil = createUtilModule();
   return function customRequire(moduleName: string): any {
     const normalized = normalizePackageName(moduleName);
 
@@ -442,7 +445,7 @@ function createSandboxRequire() {
       case 'math':
         return Math;
       case 'crypto':
-        return window.crypto;
+        return nodeCrypto;
       case 'path':
         return {
           join: (...args: string[]) => args.join('/').replace(/\/+/g, '/'),
@@ -455,11 +458,7 @@ function createSandboxRequire() {
           resolve: (...args: string[]) => args.join('/').replace(/\/+/g, '/')
         };
       case 'util':
-        return {
-          inspect: (val: any) => (typeof val === 'object' && val !== null ? JSON.stringify(val, null, 2) : String(val)),
-          format: (...args: any[]) => args.map(String).join(' '),
-          promisify: (fn: Function) => (...args: any[]) => new Promise((res, rej) => fn(...args, (err: any, val: any) => (err ? rej(err) : res(val))))
-        };
+        return nodeUtil;
       case 'events':
         return {
           EventEmitter: class EventEmitter {
@@ -481,12 +480,7 @@ function createSandboxRequire() {
           }
         };
       case 'buffer':
-        return {
-          Buffer: {
-            from: (str: string | Uint8Array) => (typeof str === 'string' ? new TextEncoder().encode(str) : str),
-            toString: (buf: Uint8Array) => new TextDecoder().decode(buf)
-          }
-        };
+        return { Buffer: OmniBuffer };
       default:
         // Mock fallback for third-party packages that failed or weren't preloaded
         return new Proxy(
@@ -662,6 +656,7 @@ export async function runJavaScript(
       'requireNpm',
       'importModule',
       'process',
+      'Buffer',
       `"use strict";\n${transpiledCode}`
     );
 
@@ -675,7 +670,8 @@ export async function runJavaScript(
       npmHelper,
       npmHelper,
       npmHelper,
-      processShim
+      processShim,
+      OmniBuffer
     );
 
     // If explicit return value
