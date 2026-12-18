@@ -299,7 +299,7 @@ function formatJsTsCode(input: string): string {
     formattedLines.push(indented);
 
     const openBrackets = (line.match(/[{[(]/g) || []).length;
-    const closeBrackets = (line.match(/[}\]]/g) || []).length;
+    const closeBrackets = (line.match(/[}\])]/g) || []).length;
     const diff = openBrackets - closeBrackets;
     if (diff > 0) {
       indentLevel += diff;
@@ -492,9 +492,11 @@ console.log("Members:", members.slice(0, 20));`);
     }
   };
 
-  const handleFormatCode = () => {
-    const formatted = formatJsTsCode(code);
-    setCode(formatted);
+  const handleFormatCode = async () => {
+    // Prettier handles brackets, parentheses and strings correctly.
+    const { formatCode } = await import('../services/codeFormatter');
+    const result = await formatCode(code, 'typescript');
+    setCode(result.success ? result.formatted : formatJsTsCode(code));
     setFormattedMessage(true);
     setTimeout(() => setFormattedMessage(false), 2000);
   };
