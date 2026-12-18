@@ -31,6 +31,8 @@ import {
   MapPin,
   BookOpen,
   Columns2,
+  ChevronLeft,
+  ChevronRight,
   Printer,
   Maximize2,
   Minimize2,
@@ -60,6 +62,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
+import { TabContextMenuContent } from './TabContextMenuContent';
 
 export interface DocumentBarProps {
   /** Hide the tab strip when the sidebar already lists every open file. */
@@ -136,6 +139,29 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
   mediaCount = 0
 }) => {
   const activeTabRef = useRef<HTMLDivElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateArrows = () => {
+    const el = stripRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  };
+
+  useEffect(() => {
+    updateArrows();
+    const el = stripRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(updateArrows);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tabs.length, showTabStrip]);
+
+  const scrollStrip = (dir: -1 | 1) => {
+    stripRef.current?.scrollBy({ left: dir * 240, behavior: 'smooth' });
+  };
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -181,7 +207,35 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
     <div className="bg-surface-subtle border-b border-border flex flex-col min-w-0 shrink-0 select-none z-30 font-sans">
       {/* Open-file tab switcher */}
       {showTabStrip && (
+      <div className="relative w-full min-w-0 shrink-0">
+      {canScrollLeft && (
+        <button
+          type="button"
+          onClick={() => scrollStrip(-1)}
+          aria-label="Scroll tabs left"
+          className="absolute left-0 top-0 z-10 h-10 w-8 flex items-center justify-start pl-1.5 bg-gradient-to-r from-surface-subtle via-surface-subtle/90 to-transparent text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+      )}
+      {canScrollRight && (
+        <button
+          type="button"
+          onClick={() => scrollStrip(1)}
+          aria-label="Scroll tabs right"
+          className="absolute right-0 top-0 z-10 h-10 w-8 flex items-center justify-end pr-1.5 bg-gradient-to-l from-surface-subtle via-surface-subtle/90 to-transparent text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      )}
       <div
+        ref={stripRef}
+        onScroll={updateArrows}
+        onWheel={e => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.currentTarget.scrollLeft += e.deltaY;
+          }
+        }}
         role="tablist"
         aria-label="Open Files"
         className="w-full min-w-0 h-10 shrink-0 flex items-center gap-1 px-2.5 overflow-x-auto no-scrollbar"
@@ -268,86 +322,19 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
                 </div>
               </ContextMenuTrigger>
 
-              <ContextMenuContent className="w-56">
-                <ContextMenuLabel className="font-mono text-[11px] text-muted-foreground truncate">
-                  {fullTooltip}
-                </ContextMenuLabel>
-                <ContextMenuSeparator />
-
-                {onOpenInSplitPane && (
-                  <>
-                    <ContextMenuItem onClick={() => onOpenInSplitPane(tab.id)}>
-                      <Columns2 className="w-3.5 h-3.5 text-primary mr-2" />
-                      <span>Open in Split Pane</span>
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                  </>
-                )}
-
-                <ContextMenuItem onClick={() => onCloseTab(tab.id)}>
-                  <X className="w-3.5 h-3.5 text-destructive mr-2" />
-                  <span>Close Tab</span>
-                  <ContextMenuShortcut>⌘W</ContextMenuShortcut>
-                </ContextMenuItem>
-
-                {onCloseOtherTabs && (
-                  <ContextMenuItem onClick={() => onCloseOtherTabs(tab.id)}>
-                    <XCircle className="w-3.5 h-3.5 text-amber-500 mr-2" />
-                    <span>Close Other Tabs</span>
-                  </ContextMenuItem>
-                )}
-
-                {onCloseTabsToRight && (
-                  <ContextMenuItem onClick={() => onCloseTabsToRight(tab.id)}>
-                    <ArrowRightCircle className="w-3.5 h-3.5 text-primary mr-2" />
-                    <span>Close Tabs to Right</span>
-                  </ContextMenuItem>
-                )}
-
-                {onCloseAllTabs && (
-                  <ContextMenuItem onClick={onCloseAllTabs}>
-                    <Layers className="w-3.5 h-3.5 text-muted-foreground mr-2" />
-                    <span>Close All Tabs</span>
-                  </ContextMenuItem>
-                )}
-
-                <ContextMenuSeparator />
-
-                {onDuplicateTab && (
-                  <ContextMenuItem onClick={() => onDuplicateTab(tab.id)}>
-                    <Copy className="w-3.5 h-3.5 text-primary mr-2" />
-                    <span>Duplicate Tab</span>
-                  </ContextMenuItem>
-                )}
-
-                {onToggleLiveSyncTab && (
-                  <ContextMenuItem onClick={() => onToggleLiveSyncTab(tab.id)}>
-                    <RefreshCw className="w-3.5 h-3.5 text-emerald-500 mr-2" />
-                    <span>{tab.liveSyncActive ? 'Disable Live Sync' : 'Enable Live Sync'}</span>
-                  </ContextMenuItem>
-                )}
-
-                {onOpenLiveSyncDashboard && (
-                  <ContextMenuItem onClick={onOpenLiveSyncDashboard}>
-                    <RefreshCw className="w-3.5 h-3.5 text-primary mr-2" />
-                    <span>Live Sync Monitor</span>
-                  </ContextMenuItem>
-                )}
-
-                {onToggleHexViewTab && (
-                  <ContextMenuItem onClick={() => onToggleHexViewTab(tab.id)}>
-                    <Binary className="w-3.5 h-3.5 text-cyan-500 mr-2" />
-                    <span>{tab.viewMode === 'hex' ? 'Standard Preview' : 'Hex Byte Inspector'}</span>
-                  </ContextMenuItem>
-                )}
-
-                {onDownloadTabFile && (
-                  <ContextMenuItem onClick={() => onDownloadTabFile(tab.id)}>
-                    <Download className="w-3.5 h-3.5 text-primary mr-2" />
-                    <span>Download File</span>
-                  </ContextMenuItem>
-                )}
-              </ContextMenuContent>
+              <TabContextMenuContent
+                tab={tab}
+                onOpenInSplitPane={onOpenInSplitPane}
+                onCloseTab={onCloseTab}
+                onCloseOtherTabs={onCloseOtherTabs}
+                onCloseTabsToRight={onCloseTabsToRight}
+                onCloseAllTabs={onCloseAllTabs}
+                onDuplicateTab={onDuplicateTab}
+                onToggleLiveSyncTab={onToggleLiveSyncTab}
+                onToggleHexViewTab={onToggleHexViewTab}
+                onDownloadTabFile={onDownloadTabFile}
+                onOpenLiveSyncDashboard={onOpenLiveSyncDashboard}
+              />
             </ContextMenu>
           );
         })}
@@ -361,6 +348,7 @@ export const DocumentBar: React.FC<DocumentBarProps> = ({
         >
           <Plus className="w-3.5 h-3.5" />
         </button>
+      </div>
       </div>
       )}
 

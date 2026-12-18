@@ -43,6 +43,8 @@ import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
 import { Input } from './ui/input';
 import { ExtChip } from './ui/ext-chip';
+import { ContextMenu, ContextMenuTrigger } from './ui/context-menu';
+import { TabContextMenuContent } from './TabContextMenuContent';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,11 +71,23 @@ export interface SidebarProps {
   onOpenPasteModal?: () => void;
   onNewScratchpad: (type: 'ts' | 'python' | 'sql' | 'markdown' | 'html' | 'json') => void;
   onDownloadTabFile?: (id: string) => void;
+  onCloseOtherTabs?: (id: string) => void;
+  onCloseTabsToRight?: (id: string) => void;
+  onDuplicateTab?: (id: string) => void;
+  onToggleLiveSyncTab?: (id: string) => void;
+  onToggleHexViewTab?: (id: string) => void;
+  onOpenLiveSyncDashboard?: () => void;
 }
 
 type CategoryFilter = 'all' | 'documents' | 'code' | 'data' | 'media';
 
 export const Sidebar: React.FC<SidebarProps> = ({
+  onCloseOtherTabs,
+  onCloseTabsToRight,
+  onDuplicateTab,
+  onToggleLiveSyncTab,
+  onToggleHexViewTab,
+  onOpenLiveSyncDashboard,
   isOpen,
   onToggleOpen,
   tabs,
@@ -324,8 +338,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               const fullPath = tab.relativePath || tab.name;
 
               return (
+                <ContextMenu key={tab.id}>
+                <ContextMenuTrigger asChild>
                 <div
-                  key={tab.id}
                   onClick={() => onSelectTab(tab.id)}
                   title={`${fullPath} (${formatFileSize(tab.size)})`}
                   className={`group flex items-center justify-between h-8.5 px-2.5 rounded-md cursor-pointer transition-all ${
@@ -386,6 +401,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </div>
                   </div>
                 </div>
+                </ContextMenuTrigger>
+                <TabContextMenuContent
+                  tab={tab}
+                  onOpenInSplitPane={onOpenInSplitPane}
+                  onCloseTab={onCloseTab}
+                  onCloseOtherTabs={onCloseOtherTabs}
+                  onCloseTabsToRight={onCloseTabsToRight}
+                  onCloseAllTabs={onCloseAllTabs}
+                  onDuplicateTab={onDuplicateTab}
+                  onToggleLiveSyncTab={onToggleLiveSyncTab}
+                  onToggleHexViewTab={onToggleHexViewTab}
+                  onDownloadTabFile={onDownloadTabFile}
+                  onOpenLiveSyncDashboard={onOpenLiveSyncDashboard}
+                />
+                </ContextMenu>
               );
             })}
           </div>

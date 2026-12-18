@@ -2357,6 +2357,12 @@ Created with **OmniView Studio** — 100% offline in-browser previewer.
           onOpenPasteModal={() => handleOpenPasteModal()}
           onNewScratchpad={handleNewScratchpad}
           onDownloadTabFile={handleDownloadTabFile}
+          onCloseOtherTabs={handleCloseOtherTabs}
+          onCloseTabsToRight={handleCloseTabsToRight}
+          onDuplicateTab={handleDuplicateTab}
+          onToggleLiveSyncTab={handleToggleLiveSyncTab}
+          onToggleHexViewTab={handleToggleHexViewTab}
+          onOpenLiveSyncDashboard={() => setIsLiveSyncDashboardOpen(true)}
         />
 
         {/* Center Workbench Stage */}
