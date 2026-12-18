@@ -1322,7 +1322,8 @@ export const DatabaseViewer: React.FC<DatabaseViewerProps> = ({ arrayBuffer, tex
                         onClick={updateCursorPosition}
                         onSelect={updateCursorPosition}
                         onScroll={handleEditorScroll}
-                        className="flex-1 p-3 pt-3 pb-8 bg-[#0D1117] text-emerald-300 font-mono text-xs sm:text-sm leading-5 focus:outline-none resize-none w-full caret-emerald-400 placeholder:text-zinc-600 overflow-y-auto"
+                        className="flex-1 p-3 pt-3 pb-8 bg-[#0D1117] text-emerald-300 font-mono text-xs sm:text-sm leading-5 focus:outline-none resize-none w-full caret-emerald-400 placeholder:text-zinc-600 overflow-auto whitespace-pre"
+                        wrap="off"
                         placeholder="-- Enter SQL query here (e.g. SELECT * FROM table_name LIMIT 25;)&#10;-- Press Ctrl+Enter to execute"
                         spellCheck="false"
                       />

@@ -296,7 +296,8 @@ export function extractImportedPackages(code: string): string[] {
   const builtIns = new Set([
     'react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom',
     'alasql', 'math', 'crypto', 'path', 'util', 'events', 'buffer',
-    'fs', 'os', 'http', 'https', 'url', 'querystring', 'stream', 'assert'
+    'fs', 'os', 'http', 'https', 'url', 'querystring', 'stream', 'assert',
+    'dotenv', 'dotenv/config', 'process'
   ]);
 
   return Array.from(packages).filter(pkg => {
@@ -416,6 +417,28 @@ function createSandboxRequire() {
         };
       case 'alasql':
         return alasql;
+      case 'process':
+        return (window as any).__omniProcess;
+      case 'dotenv':
+      case 'dotenv/config': {
+        // Browsers have no disk, so there is no env file to read.
+        const parse = (src: string | Uint8Array) => {
+          const text = typeof src === 'string' ? src : new TextDecoder().decode(src);
+          const out: Record<string, string> = {};
+          for (const line of text.split(/\r?\n/)) {
+            if (line.trim().startsWith('#')) continue;
+            const m = /^\s*(?:export\s+)?([\w.-]+)\s*=\s*(.*?)\s*$/.exec(line);
+            if (!m) continue;
+            out[m[1]] = m[2].replace(/^(['"`])([\s\S]*)\1$/, '$2');
+          }
+          return out;
+        };
+        const config = () => ({
+          parsed: {},
+          error: new Error('No env file in the browser. Set values with process.env.KEY = "value" or use dotenv.parse().')
+        });
+        return { parse, config, default: { parse, config } };
+      }
       case 'math':
         return Math;
       case 'crypto':
@@ -587,7 +610,45 @@ export async function runJavaScript(
     return await loadNpmPackage(pkgName, msg => addLog('info', `📦 ${msg}`));
   };
 
-  // 5. Execute inside an AsyncFunction sandbox
+  // 5. Node-style `process` object. Browsers do not define it.
+  const processShim: any = {
+    env: {} as Record<string, string | undefined>,
+    argv: ['browser', 'script'],
+    platform: 'browser',
+    version: 'v20.0.0',
+    versions: { node: '20.0.0' },
+    pid: 1,
+    arch: 'wasm',
+    title: 'browser',
+    cwd: () => '/',
+    uptime: () => performance.now() / 1000,
+    hrtime: Object.assign(
+      (prev?: [number, number]) => {
+        const t = performance.now();
+        const sec = Math.floor(t / 1000);
+        const nano = Math.floor((t % 1000) * 1e6);
+        return prev ? [sec - prev[0], nano - prev[1]] : [sec, nano];
+      },
+      { bigint: () => BigInt(Math.floor(performance.now() * 1e6)) }
+    ),
+    memoryUsage: () => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0 }),
+    nextTick: (fn: (...a: any[]) => void, ...args: any[]) => queueMicrotask(() => fn(...args)),
+    on: () => processShim,
+    off: () => processShim,
+    emitWarning: (w: any) => addLog('warn', String(w)),
+    exit: (code = 0) => {
+      throw new Error(`process.exit(${code}) called`);
+    },
+    stdout: { write: (t: any) => { addLog('log', String(t).replace(/\n$/, '')); return true; } },
+    stderr: { write: (t: any) => { addLog('error', String(t).replace(/\n$/, '')); return true; } }
+  };
+  (window as any).__omniProcess = processShim;
+
+  if (/\bdotenv\b/.test(code)) {
+    addLog('info', '📄 Browsers have no env file. process.env starts empty. Set values with process.env.KEY = "value".');
+  }
+
+  // 6. Execute inside an AsyncFunction sandbox
   try {
     const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
     const executor = new AsyncFunction(
@@ -600,6 +661,7 @@ export async function runJavaScript(
       'npm',
       'requireNpm',
       'importModule',
+      'process',
       `"use strict";\n${transpiledCode}`
     );
 
@@ -612,7 +674,8 @@ export async function runJavaScript(
       alasql,
       npmHelper,
       npmHelper,
-      npmHelper
+      npmHelper,
+      processShim
     );
 
     // If explicit return value

@@ -3,7 +3,7 @@
  * Developer: Suhail Akhtar (https://suhail.top)
  */
 
-import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import hljs from 'highlight.js';
 import 'highlight.js/styles/atom-one-dark.css';
 import {
@@ -207,6 +207,9 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   // DOM Refs for synchronized scrolling
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const highlightLayerRef = useRef<HTMLDivElement | null>(null);
+  // Size of the textarea scrollbars. The color layer needs the same space,
+  // or wrapped lines and the scroll end differ from the text box.
+  const [scrollbarSize, setScrollbarSize] = useState({ w: 0, h: 0 });
   const gutterRef = useRef<HTMLDivElement | null>(null);
   const formatMsgTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -270,6 +273,26 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   }, [code, language, isLargeFile]);
 
   // Synchronized scroll handler
+  const measureScrollbars = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const w = el.offsetWidth - el.clientWidth;
+    const h = el.offsetHeight - el.clientHeight;
+    setScrollbarSize(prev => (prev.w === w && prev.h === h ? prev : { w, h }));
+  }, []);
+
+  useLayoutEffect(() => {
+    measureScrollbars();
+  });
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measureScrollbars);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measureScrollbars]);
+
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
     const target = e.currentTarget;
     if (highlightLayerRef.current) {
@@ -1167,21 +1190,25 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
               wordWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
             }`}
             style={{
+              paddingRight: 12 + scrollbarSize.w,
+              paddingBottom: 12 + scrollbarSize.h,
               fontSize: `${fontSize}px`,
               lineHeight: currentLineHeight,
               fontFamily: currentFontFamily,
+              letterSpacing: 'normal',
               fontVariantLigatures: fontLigatures ? 'normal' : 'none',
               tabSize: tabWidth
             }}
           >
             <pre
-              className="m-0 p-0 !bg-transparent hljs"
+              className="m-0 !p-0 !bg-transparent !overflow-visible hljs"
               style={{
                 color: '#ABB2BF',
                 fontFamily: currentFontFamily,
                 fontSize: `${fontSize}px`,
                 lineHeight: currentLineHeight,
-                fontVariantLigatures: fontLigatures ? 'normal' : 'none',
+                letterSpacing: 'normal',
+              fontVariantLigatures: fontLigatures ? 'normal' : 'none',
                 tabSize: tabWidth
               }}
               dangerouslySetInnerHTML={{ __html: highlightedCode + '\n' }}
@@ -1210,6 +1237,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
               fontSize: `${fontSize}px`,
               lineHeight: currentLineHeight,
               fontFamily: currentFontFamily,
+              letterSpacing: 'normal',
               fontVariantLigatures: fontLigatures ? 'normal' : 'none',
               tabSize: tabWidth
             }}

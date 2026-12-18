@@ -710,7 +710,7 @@ console.log("Members:", members.slice(0, 20));`);
                   <div
                     ref={backdropRef}
                     className="absolute inset-0 p-3.5 font-mono text-xs leading-relaxed pointer-events-none overflow-hidden whitespace-pre"
-                    style={{ color: currentTheme.textHex }}
+                    style={{ color: currentTheme.textHex, letterSpacing: 'normal' }}
                     aria-hidden="true"
                   >
                     {lines.map((lineText, idx) => (
@@ -753,6 +753,7 @@ console.log("Members:", members.slice(0, 20));`);
                     className="absolute inset-0 w-full h-full p-3.5 bg-transparent font-mono text-xs leading-relaxed focus:outline-none resize-none overflow-auto whitespace-pre no-scrollbar"
                     style={{
                       color: 'transparent',
+                      letterSpacing: 'normal',
                       caretColor: currentTheme.caretColor,
                       WebkitTextFillColor: 'transparent'
                     }}

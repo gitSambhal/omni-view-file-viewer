@@ -402,9 +402,10 @@
 
   .hljs {
     background: transparent !important;
-    font-family: var(--font-mono) !important;
+    font-family: inherit !important;
     font-size: inherit !important;
     line-height: inherit !important;
+    letter-spacing: inherit !important;
   }
 
   /* Markdown reading surface */
